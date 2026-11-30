@@ -196,10 +196,12 @@ html[data-theme="light"]{color-scheme:light}
 
 /* ===== Modo claro ===== */
 html[data-theme="light"]{--bg:#f5f3f1;--panel:#ffffff;--panel-2:#f1eeec;--line:#e2dedb;--text:#1a1a1a;--muted:#6a6a6a}
+html[data-theme="light"] .brand-mark{border:2px solid #000000;}
 html[data-theme="light"] .sidebar{background:#fff}
 html[data-theme="light"] .club-card{background:#f5f1ef;border-color:#e2dedb}
 html[data-theme="light"] .nav-item{color:#555}
-html[data-theme="light"] .nav-item:hover,html[data-theme="light"] .nav-item.active{background:#fbe9ea;color:#1a1a1a}
+html[data-theme="light"] .nav-item:hover{background: #e1e1e1}
+html[data-theme="light"] .nav-item.active{background: #e1e1e1;color: #1a1a1a; box-shadow: inset 3px 0 #000000;}
 html[data-theme="light"] .eyebrow,html[data-theme="light"] .summary-label,html[data-theme="light"] .filters label span{color:#6a6a6a}
 html[data-theme="light"] .summary-card{background:#fff}
 html[data-theme="light"] .notice{background:#fdeceb;border-color:#f2c4c6;color:#8f1117}
