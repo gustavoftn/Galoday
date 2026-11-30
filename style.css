@@ -126,16 +126,6 @@ footer{border-top:1px solid #282828;margin-top:30px;padding-top:14px;display:fle
 .result-badge.draw{background:rgba(234,179,8,.15);color:#facc15}
 .result-badge.loss{background:rgba(239,68,68,.15);color:#f87171}
 
-/* Formulário */
-.add-card{display:grid;gap:14px;max-width:760px;padding:24px;background:#161616;border:1px solid #2a2a2a;border-radius:16px}
-.add-card h3{margin:0;font-size:20px}
-.add-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-.add-card label{display:grid;gap:6px;font-size:12px;color:#aaa}
-.add-card input,.add-card select{padding:10px 12px;background:#0e0e0e;border:1px solid #333;border-radius:10px;color:#fff;font:inherit}
-.add-actions{display:flex;gap:10px}
-.add-btn{padding:11px 18px;background:#e11d2e;border:0;border-radius:10px;color:#fff;font-weight:700;cursor:pointer}
-.add-btn.ghost{background:transparent;border:1px solid #444}
-.add-msg{min-height:1em;margin:0;font-size:13px;color:#facc15}
 .footer {
   display: flex;
   justify-content: space-between;
@@ -231,20 +221,12 @@ html[data-theme="light"] .day-match-label.status-scheduled{color:#6b7075!importa
 html[data-theme="light"] .result-badge.win,html[data-theme="light"] .modal-sum .win{color:#15803d}
 html[data-theme="light"] .result-badge.draw,html[data-theme="light"] .modal-sum .draw{color:#a16207}
 html[data-theme="light"] .result-badge.loss,html[data-theme="light"] .modal-sum .loss{color:#b91c1c}
-/* formulário */
-html[data-theme="light"] .add-card{background:#fff;border-color:#e2dedb}
-html[data-theme="light"] .add-card label{color:#555}
-html[data-theme="light"] .add-card input,html[data-theme="light"] .add-card select{background:#fff;border-color:#d6d1cd;color:#111}
-html[data-theme="light"] .add-btn.ghost{border-color:#cfc9c5;color:#333}
-html[data-theme="light"] .add-msg{color:#a16207}
 /* janela de detalhes */
 html[data-theme="light"] .modal-card{background:#fff;border-color:#e2dedb;color:#1a1a1a}
 html[data-theme="light"] .modal-close,html[data-theme="light"] .modal-comp,html[data-theme="light"] .modal-info dt{color:#666}
 html[data-theme="light"] .modal-muted,html[data-theme="light"] .h2h-row .h2h-comp{color:#777}
 html[data-theme="light"] .h2h-row{background:#f5f2f0}
 /* classificação */
-html[data-theme="light"] .reset-sim-btn{background:#f1eeec;border-color:#d6d1cd;color:#333}
-html[data-theme="light"] .simulation-notice{background:#fff7e0;border-color:#ecd9a0;color:#7a5a00}
 html[data-theme="light"] .standings-panel{background:#fff;border-color:#e2dedb}
 html[data-theme="light"] .standings-table th{color:#777;border-bottom-color:#e2dedb}
 html[data-theme="light"] .standings-table td{color:#333;border-bottom-color:#eeeae7}
