@@ -76,17 +76,6 @@ function injectStyles(){
     .day-match.clickable,.list-match.clickable{cursor:pointer}
     .day-match.clickable:hover,.list-match.clickable:hover{filter:brightness(1.15)}
 
-    /* Formulário */
-    .add-card{display:grid;gap:14px;max-width:760px;padding:24px;background:#161616;border:1px solid #2a2a2a;border-radius:16px}
-    .add-card h3{margin:0;font-size:20px}
-    .add-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-    .add-card label{display:grid;gap:6px;font-size:12px;color:#aaa}
-    .add-card input,.add-card select{padding:10px 12px;background:#0e0e0e;border:1px solid #333;border-radius:10px;color:#fff;font:inherit}
-    .add-actions{display:flex;gap:10px}
-    .add-btn{padding:11px 18px;background:#e11d2e;border:0;border-radius:10px;color:#fff;font-weight:700;cursor:pointer}
-    .add-btn.ghost{background:transparent;border:1px solid #444}
-    .add-msg{min-height:1em;margin:0;font-size:13px;color:#facc15}
-
     /* Janela de detalhes */
     .modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px}
     .modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.72)}
@@ -114,11 +103,6 @@ function injectStyles(){
     .h2h-row.result-loss{border-left-color:#ef4444}
     .standings-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:15px}
     .standings-heading h2{font:800 21px Manrope;margin:0}
-    .standings-actions{display:flex;gap:8px}
-    .simulate-btn,.reset-sim-btn{border:0;border-radius:9px;padding:11px 14px;font-weight:800;font-size:12px}
-    .simulate-btn{background:#d71920;color:#fff}
-    .reset-sim-btn{background:#252525;border:1px solid #444;color:#ddd}
-    .simulation-notice{padding:10px 12px;border-radius:9px;border:1px solid #5a4820;background:#2d2617;color:#f4d795;font-size:12px}
     .standings-panel{background:#181818;border:1px solid #2c2c2c;border-radius:12px;padding:10px}
     .standings-table-wrap{overflow-x:auto}
     .standings-table{width:100%;border-collapse:collapse;min-width:620px}
@@ -131,7 +115,7 @@ function injectStyles(){
     .standings-table tr.galo td{background:rgba(215,25,32,.09)}
     .standings-rank{color:#aaa;font-weight:800}
     .points-cell{color:#fff;font-weight:900}
-    @media(max-width:720px){.standings-heading{align-items:flex-start;flex-direction:column}.standings-actions{width:100%}.simulate-btn,.reset-sim-btn{flex:1}}
+    @media(max-width:720px){.standings-heading{align-items:flex-start;flex-direction:column}}
     /* Sidebar responsivo */
     /* Abas do menu no celular: só a faixa rola, a página não */
 html,body{max-width:100%}
@@ -254,8 +238,6 @@ function colorClass(m){
   return "";
 }
 
-// ---------- Adicionar jogo (exige login no Supabase) ----------
-
 // ---------- Carregar jogos ----------
 async function loadManualMatches(){
   const url = `${SUPABASE_URL}/rest/v1/jogos_manuais?select=*&order=data.asc`;
@@ -348,7 +330,7 @@ async function loadMatches(){
   if(errors.length){
     noticeText = `${state.matches.length} partidas carregadas (${apiCount} da ESPN e ${manualCount} do Supabase). ${errors.join(" | ")}`;
   }else if(!state.matches.length){
-    noticeText = "Nenhuma partida encontrada. Cadastre jogos manualmente na aba Adicionar jogo ou verifique a cobertura da ESPN.";
+    noticeText = "Nenhuma partida encontrada. Verifique a cobertura da ESPN ou tente atualizar.";
   }else{
     noticeText = `Calendário carregado: ${state.matches.length} partidas — ${apiCount} da ESPN e ${manualCount} cadastradas no Supabase.`;
   }

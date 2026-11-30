@@ -66,131 +66,6 @@ async function getStandings() {
   }
 }
 
-async function getRoundMatches() {
-  const data = await getJson("https://site.api.espn.com/apis/site/v2/sports/soccer/bra.1/scoreboard?limit=100");
-  const events = data.events || [];
-
-  const matches = events
-    .filter((event) => {
-      const status = event.status?.type?.name;
-      return ["STATUS_SCHEDULED", "STATUS_TIMED"].includes(status) ||
-        event.status?.type?.state === "pre";
-    })
-    .map((event) => {
-      const competition = event.competitions?.[0] || {};
-      const home = competition.competitors?.find((competitor) => competitor.homeAway === "home");
-      const away = competition.competitors?.find((competitor) => competitor.homeAway === "away");
-
-      return {
-        id: `round-${event.id}`,
-        utcDate: event.date || competition.date,
-        homeTeam: time(home),
-        awayTeam: time(away),
-        competition: { name: "Brasileirão Série A", code: "BRA" },
-        status: "TIMED"
-      };
-    })
-    .filter((match) => match.homeTeam.name && match.awayTeam.name);
-
-  return matches;
-}
-
-async function getLeagueFixtures(teamId) {
-  const teamsData = await getJson(`${BASE}/bra.1/teams`);
-  const teams = teamsData.sports?.[0]?.leagues?.[0]?.teams || [];
-
-  const scheduleResults = await Promise.allSettled(
-    teams.map(async (entry) => {
-      const id = entry.team?.id;
-      if (!id) return [];
-
-      const data = await getJson(`${BASE}/bra.1/teams/${id}/schedule?season=2026`);
-      return data.events || [];
-    })
-  );
-
-  const unique = new Map();
-
-  scheduleResults.forEach((result) => {
-    if (result.status !== "fulfilled") return;
-    result.value.forEach((event) => unique.set(String(event.id), event));
-  });
-
-  const galoSchedule = teams.find((entry) => ehGalo(entry.team));
-  let galoDates = [];
-
-  if (galoSchedule?.team?.id) {
-    const galoResult = await getJson(`${BASE}/bra.1/teams/${galoSchedule.team.id}/schedule?season=2026`);
-
-    galoDates = [...new Set(
-      (galoResult.events || [])
-        .map((event) => event.date?.slice(0, 10))
-        .filter(Boolean)
-    )].sort();
-  }
-
-  const fixtures = [...unique.values()].map((event) => {
-    const competition = event.competitions?.[0] || {};
-    const home = competition.competitors?.find((competitor) => competitor.homeAway === "home");
-    const away = competition.competitors?.find((competitor) => competitor.homeAway === "away");
-
-    const status = mapStatus(competition.status?.type || event.status?.type);
-    const date = event.date || competition.date;
-
-    let round = null;
-
-    if (galoDates.length) {
-      const exact = galoDates.findIndex((day) => day === date?.slice(0, 10));
-
-      if (exact >= 0) {
-        round = exact + 1;
-      } else {
-        const timestamp = new Date(date).getTime();
-        let nearest = 0;
-        let distance = Infinity;
-
-        galoDates.forEach((day, index) => {
-          const diff = Math.abs(
-            new Date(`${day}T12:00:00Z`).getTime() - timestamp
-          );
-
-          if (diff < distance) {
-            distance = diff;
-            nearest = index;
-          }
-        });
-
-        round = nearest + 1;
-      }
-    }
-
-    return {
-      id: `league-${event.id}`,
-      eventId: String(event.id),
-      round,
-      utcDate: date ? new Date(date).toISOString() : null,
-      status,
-      homeTeam: time(home),
-      awayTeam: time(away),
-      competition: { name: "Brasileirão Série A", code: "BRA" },
-      venue: competition.venue?.fullName || "Estádio a confirmar",
-      score: {
-        fullTime: {
-          home: status === "FINISHED" ? lerGols(home?.score) : null,
-          away: status === "FINISHED" ? lerGols(away?.score) : null
-        }
-      },
-      source: "espn"
-    };
-  }).filter((fixture) =>
-    fixture.utcDate &&
-    fixture.homeTeam.name &&
-    fixture.awayTeam.name
-  ).sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
-
-  return fixtures;
-}
-
 function mapStatus(tipo) {
   const mapa = {
     STATUS_SCHEDULED: "TIMED",
@@ -245,8 +120,6 @@ module.exports = async function handler(req, res) {
   let crest = null;
   let teamId = null;
   let standings = [];
-  let roundMatches = [];
-  let fixtures = [];
 
   try {
     // 1) Descobre o ID do Atlético-MG na ESPN
@@ -264,31 +137,6 @@ module.exports = async function handler(req, res) {
     crest = logo(galo);
 
     standings = await getStandings();
-
-    try {
-      roundMatches = await getRoundMatches();
-    } catch (_) {
-      roundMatches = [];
-    }
-
-    // Todos os jogos da Série A, com número da rodada (usado no simulador)
-    try {
-      fixtures = await getLeagueFixtures();
-    } catch (e) {
-      fixtures = [];
-      avisos.push(`Rodadas: ${e.message || "falha ao carregar"}`);
-    }
-
-    // Se a ESPN não enviou gols marcados, soma a partir dos jogos finalizados
-    if (fixtures.length && standings.length && standings.every((c) => !c.goalsFor)) {
-      const gf = new Map();
-      fixtures.filter((f) => f.status === "FINISHED").forEach((f) => {
-        const h = norm(f.homeTeam.name), a = norm(f.awayTeam.name);
-        gf.set(h, (gf.get(h) || 0) + (f.score.fullTime.home || 0));
-        gf.set(a, (gf.get(a) || 0) + (f.score.fullTime.away || 0));
-      });
-      standings.forEach((c) => { c.goalsFor = gf.get(norm(c.name)) || 0; });
-    }
 
     // 2) Agenda do Galo em cada competição
     const resultados = await Promise.allSettled(
@@ -374,8 +222,6 @@ module.exports = async function handler(req, res) {
       teamId,
       matches,
       standings,
-      roundMatches,
-      fixtures,
       errors,
       avisos
     });
@@ -386,8 +232,6 @@ module.exports = async function handler(req, res) {
       error: error.message || "Erro ao carregar dados do futebol",
       matches,
       standings,
-      roundMatches,
-      fixtures,
       errors,
       avisos
     });
