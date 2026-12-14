@@ -40,7 +40,11 @@ The club is alvinegro: **black and white carry the identity**, red is the Galo D
 | Draw | `#eab308` | `#facc15` | `#a16207` | Empate |
 | Loss | `#ef4444` | `#f87171` | `#b91c1c` | Derrota |
 
-Results are shown with a 4px left border on the match row/card plus a pill badge at 15% alpha of the same hue. Never use these three colors for anything other than results or performance tiers, and never rely on color alone: the word (Vitória/Empate/Derrota) or the score is always present. Note: in the current CSS `.perf-bar .tier-low` is green (`#18b948`); it should be the loss red. Fix it if you touch that area.
+Results are shown with a 4px left border on the match row/card plus a pill badge at 15% alpha of the same hue. Never use these three colors for anything other than results or performance tiers, and never rely on color alone: the word (Vitória/Empate/Derrota) or the score is always present. In CSS use the tokens `--win`, `--draw`, `--loss` (borders, bars) and `--win-text`, `--draw-text`, `--loss-text` (text); they switch between the dark and light values above on their own. Inside the black next-match block, use the dark-theme text values in both themes.
+
+### Extended tokens
+
+Besides the table above, `style.css` defines `--panel-3` (calendar days, inner rows), `--sidebar`, `--hover` (hover and active backgrounds), `--line-2` (borders of inputs and buttons), `--text-2` (secondary strong text), `--muted-2` (tertiary text), `--scheduled` / `--scheduled-text`, and `--notice-bg` / `--notice-line` / `--notice-text`. Use them in new rules instead of writing a light-theme override; an override is only for something that genuinely differs between themes.
 
 ## Typography
 
@@ -48,7 +52,6 @@ Results are shown with a 4px left border on the match row/card plus a pill badge
 - **DM Sans** (400 to 800) for everything else: body, buttons, tables, labels.
 - Both are already loaded from Google Fonts in `index.html`. Do not add a third family. Do not introduce a monospace face for numbers; use `font-variant-numeric: tabular-nums` on DM Sans where columns of numbers must align (standings, stats).
 - Small data labels (filter labels, stat names such as `PARTIDAS ENCONTRADAS`, `dt` in stats) are uppercase DM Sans 800 at 8–9px with 1–2px tracking. That is an established brand pattern for **data labels on controls and stat tiles**; keep it there. Don't add a caps eyebrow above every new heading: the single `.eyebrow` in the topbar is enough.
-- The footer currently uses `font-family: sans-serif` and Bootstrap greys (`#6c757d`). Treat that as a bug, not a precedent: use DM Sans and `--muted`.
 
 ## Shape, space and elements
 
@@ -56,7 +59,8 @@ Results are shown with a 4px left border on the match row/card plus a pill badge
 - Borders do the structural work: 1px `--line`. Shadows are rare (the red primary button glow `0 7px 18px #d719202b` is the only notable one).
 - Brand mark: a "G" in Manrope 800 inside a 2px outlined rounded square, `transform: skew(-5deg)`. The slight forward lean is the brand's only gesture of motion; you may reuse that skew for one emphatic element per screen, not more.
 - Team crests sit in circles. `escudo.png` is the Atlético crest; use it as an image, never redraw or recolor it.
-- Layout: fixed 240px sidebar + main column (max 1600px, padding 38px 46px). Below the mobile breakpoint the sidebar collapses into a top bar with horizontally scrolling nav. Every new view must work at 360px wide.
+- The black next-match block with the skewed alvinegro stripes at the top of the page is the site's one memorable element. Don't create a second one; new views use plain panels.
+- Layout: sticky 240px sidebar + main column (max 1600px, padding 38px 46px). Below the mobile breakpoint the sidebar collapses into a top bar with horizontally scrolling nav. Every new view must work at 360px wide.
 - Icons: the nav uses inline SVGs from a 640×640 viewBox, filled with `currentColor`. Follow that; don't add an icon library.
 
 ## Writing (pt-BR)
@@ -66,6 +70,7 @@ Results are shown with a 4px left border on the match row/card plus a pill badge
 - Dates and times in pt-BR format and Brasília time (`America/Sao_Paulo`): "dom, 14 dez · 16h00" style, 24-hour clock.
 - Status labels already exist in `script.js` (Agendado, Horário definido, Ao vivo, Intervalo, Encerrado…). Reuse them; never create a second name for the same state.
 - Errors say what failed and what to do, without apology: "Não foi possível carregar a escalação. Tente atualizar em alguns minutos." Empty states point to the next action: "Nenhuma partida encontrada neste período. Mude o filtro de competição."
+- The product name is written "Galo Day" (two words) everywhere in text; the logo sets it as "GALO DAY.".
 - Tone: a knowledgeable fan friend, plain and direct. No hype, no emojis in the interface.
 
 ## Before you ship a Galo Day change

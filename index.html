@@ -4,8 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101010">
-  <title>Galo | Calendário de Jogos</title>
+  <title>Galo Day | Calendário de jogos do Galo</title>
+  <meta name="description" content="Jogos, resultados e tabela do Atlético-MG, no horário de Brasília.">
   <link rel="icon" href="escudo.png" />
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Galo Day">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Galo Day | Calendário de jogos do Galo">
+  <meta property="og:description" content="Jogos, resultados e tabela do Atlético-MG, no horário de Brasília.">
+  <meta property="og:url" content="https://galoday.vercel.app/">
+  <meta property="og:image" content="https://galoday.vercel.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Galo Day, calendário de jogos do Atlético-MG">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://galoday.vercel.app/">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,7 +54,7 @@
         <div>
           <p class="eyebrow">TEMPORADA • ATLÉTICO-MG</p>
           <h1>Agenda do <span>Galo</span></h1>
-          <p class="subtitle">Todos os compromissos em um só lugar.</p>
+          <p class="subtitle">Jogos, resultados e tabela do Atlético, no horário de Brasília.</p>
         </div>
       <button class="theme-btn" id="themeBtn" type="button" aria-label="Alternar tema"><span>☾</span></button>
       </header>
@@ -51,6 +64,11 @@
           <h2 class="next-match-label" id="nextMatchLabel">Próximo jogo</h2>
           <p class="next-match-teams" id="nextMatchTeams">Carregando jogos…</p>
           <p class="next-match-meta" id="nextMatchMeta"></p>
+          <p class="next-match-when" id="nextMatchWhen"></p>
+          <div class="next-match-actions">
+            <button class="ics-btn hidden" id="icsBtn" type="button">Adicionar jogos à agenda</button>
+            <p class="last-match hidden" id="lastMatch"></p>
+          </div>
         </div>
         <div class="next-match-stripes" aria-hidden="true"></div>
       </section>
@@ -153,7 +171,7 @@
         <div id="performanceBody" class="perf-grid"></div>
       </section>
       <footer class="footer">
-          <p>&copy; 2026 Galoday. Todos os direitos reservados.</p>
+          <p>&copy; 2026 Galo Day. Todos os direitos reservados.</p>
           <nav>
             <a href="https://gustavofortini.vercel.app">Sobre</a>
             <a href="https://github.com/gustavoftn">Contato</a>

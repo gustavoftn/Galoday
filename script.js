@@ -64,60 +64,60 @@ function injectStyles(){
     .hidden{display:none!important}
 
     /* Resultado e agendado */
-    .day-match.result-win,.list-match.result-win{border-left:4px solid #22c55e}
-    .day-match.result-draw,.list-match.result-draw{border-left:4px solid #eab308}
-    .day-match.result-loss,.list-match.result-loss{border-left:4px solid #ef4444}
-    .day-match.status-scheduled,.list-match.status-scheduled{border-left:4px solid #76797c}
-    .day-match-label.result-win{color:#4ade80!important}
-    .day-match-label.result-draw{color:#facc15!important}
-    .day-match-label.result-loss{color:#f87171!important}
-    .day-match-label.status-scheduled{color:#76797c!important}
+    .day-match.result-win,.list-match.result-win{border-left:4px solid var(--win)}
+    .day-match.result-draw,.list-match.result-draw{border-left:4px solid var(--draw)}
+    .day-match.result-loss,.list-match.result-loss{border-left:4px solid var(--loss)}
+    .day-match.status-scheduled,.list-match.status-scheduled{border-left:4px solid var(--scheduled)}
+    .day-match-label.result-win{color:var(--win-text)!important}
+    .day-match-label.result-draw{color:var(--draw-text)!important}
+    .day-match-label.result-loss{color:var(--loss-text)!important}
+    .day-match-label.status-scheduled{color:var(--scheduled-text)!important}
     .result-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
-    .result-badge.win{background:rgba(34,197,94,.15);color:#4ade80}
-    .result-badge.draw{background:rgba(234,179,8,.15);color:#facc15}
-    .result-badge.loss{background:rgba(239,68,68,.15);color:#f87171}
+    .result-badge.win{background:rgba(34,197,94,.15);color:var(--win-text)}
+    .result-badge.draw{background:rgba(234,179,8,.15);color:var(--draw-text)}
+    .result-badge.loss{background:rgba(239,68,68,.15);color:var(--loss-text)}
     .day-match.clickable,.list-match.clickable{cursor:pointer}
     .day-match.clickable:hover,.list-match.clickable:hover{filter:brightness(1.15)}
 
     /* Janela de detalhes */
     .modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px}
     .modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.72)}
-    .modal-card{position:relative;width:min(640px,100%);max-height:90vh;overflow:auto;background:#161616;border:1px solid #2a2a2a;border-radius:18px;padding:24px;color:#fff}
-    .modal-close{position:absolute;top:8px;right:14px;background:none;border:0;color:#aaa;font-size:30px;line-height:1;cursor:pointer}
+    .modal-card{position:relative;width:min(640px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;color:var(--text)}
+    .modal-close{position:absolute;top:8px;right:14px;background:none;border:0;color:var(--muted);font-size:30px;line-height:1;cursor:pointer}
     .modal-head{text-align:center}
-    .modal-comp{color:#999;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+    .modal-comp{color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
     .modal-teams{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0}
     .modal-team{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;text-align:center;font-weight:700}
     .modal-crest{width:56px;height:56px;object-fit:contain}
     .modal-score{font-size:32px;font-weight:900;white-space:nowrap}
     .modal-info{display:grid;gap:10px;margin:18px 0}
     .modal-info>div{display:grid;grid-template-columns:110px 1fr;gap:10px}
-    .modal-info dt{color:#999;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+    .modal-info dt{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
     .modal-info dd{margin:0}
     .modal-title{margin:22px 0 8px;font-size:15px;display:flex;justify-content:center}
-    .modal-muted{color:#888;font-size:12px}
+    .modal-muted{color:var(--muted-2);font-size:12px}
     .modal-sum{font-size:13px}
-    .modal-sum .win{color:#4ade80}.modal-sum .draw{color:#facc15}.modal-sum .loss{color:#f87171}
+    .modal-sum .win{color:var(--win-text)}.modal-sum .draw{color:var(--draw-text)}.modal-sum .loss{color:var(--loss-text)}
     .h2h-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
     .h2h-row{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;padding:8px 10px;background:#0e0e0e;border-radius:10px;border-left:4px solid #444;font-size:13px}
-    .h2h-row .h2h-comp{grid-column:2;color:#888;font-size:11px}
-    .h2h-row.result-win{border-left-color:#22c55e}
-    .h2h-row.result-draw{border-left-color:#eab308}
-    .h2h-row.result-loss{border-left-color:#ef4444}
+    .h2h-row .h2h-comp{grid-column:2;color:var(--muted-2);font-size:11px}
+    .h2h-row.result-win{border-left-color:var(--win)}
+    .h2h-row.result-draw{border-left-color:var(--draw)}
+    .h2h-row.result-loss{border-left-color:var(--loss)}
     .standings-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:15px}
     .standings-heading h2{font:800 21px Manrope;margin:0}
-    .standings-panel{background:#181818;border:1px solid #2c2c2c;border-radius:12px;padding:10px}
+    .standings-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
     .standings-table-wrap{overflow-x:auto}
     .standings-table{width:100%;border-collapse:collapse;min-width:620px}
-    .standings-table th{padding:10px 12px;color:#888;font-size:9px;text-transform:uppercase;text-align:right;border-bottom:1px solid #333}
+    .standings-table th{padding:10px 12px;color:var(--muted-2);font-size:9px;text-transform:uppercase;text-align:right;border-bottom:1px solid var(--line)}
     .standings-table th:nth-child(1),.standings-table th:nth-child(2){text-align:left}
-    .standings-table td{padding:12px;color:#ddd;font-size:12px;text-align:right;border-bottom:1px solid #292929}
+    .standings-table td{padding:12px;color:var(--text-2);font-size:12px;text-align:right;border-bottom:1px solid var(--line)}
     .standings-table td:nth-child(1),.standings-table td:nth-child(2){text-align:left}
     .standings-club{display:flex;align-items:center;gap:9px;font-weight:700}
     .standings-club img{width:26px;height:26px;object-fit:contain}
     .standings-table tr.galo td{background:rgba(215,25,32,.09)}
-    .standings-rank{color:#aaa;font-weight:800}
-    .points-cell{color:#fff;font-weight:900}
+    .standings-rank{color:var(--muted);font-weight:800}
+    .points-cell{color:var(--text);font-weight:900}
     @media(max-width:720px){.standings-heading{align-items:flex-start;flex-direction:column}}
     /* Sidebar responsivo */
     /* Abas do menu no celular: só a faixa rola, a página não */
@@ -152,9 +152,9 @@ body{overflow-x:clip}
 :where(.perf-pct){font-size:26px;font-weight:900;color:inherit}
 :where(.perf-bar){height:10px;background:rgba(127,127,127,.25);border-radius:999px;overflow:hidden}
 :where(.perf-bar i){display:block;height:100%;border-radius:999px}
-:where(.perf-bar i.tier-high){background:#22c55e}
-:where(.perf-bar i.tier-mid){background:#eab308}
-:where(.perf-bar i.tier-low){background:#ef4444}
+:where(.perf-bar i.tier-high){background:var(--win)}
+:where(.perf-bar i.tier-mid){background:var(--draw)}
+:where(.perf-bar i.tier-low){background:var(--loss)}
 :where(.perf-stats){display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0}
 :where(.perf-stats>div){text-align:center;padding:8px 4px;background:rgba(127,127,127,.12);border-radius:9px}
 :where(.perf-stats dt){font-size:10px;letter-spacing:.08em;opacity:.65}
@@ -223,6 +223,9 @@ function updateNotice(){
 // ---------- Resultado (vitória / empate / derrota) ----------
 const isGalo = (t) => /atletico[\s-]*(mg|mineiro)/.test(normalizeName(t?.name || t?.shortName));
 const resultLabel = { win: "Vitória", draw: "Empate", loss: "Derrota" };
+const teamName = (t) => t?.shortName || t?.name || "A definir";
+const opponentOf = (m) => isGalo(m.homeTeam) ? m.awayTeam : m.homeTeam;
+const isUpcoming = (m, now=Date.now()) => new Date(m.utcDate).getTime() >= now - 2*3600e3 && !["FINISHED","CANCELLED","POSTPONED"].includes(m.status);
 
 function resultOf(m){
   if(m.status !== "FINISHED") return null;
@@ -324,6 +327,15 @@ async function loadMatches(){
 
   state.matches = [...combined.values()].sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
   state.loaded = true;
+  if(!state.userPickedDate){
+    const next = state.matches.find(m => isUpcoming(m));
+    const todayKey = localDateKey(new Date().toISOString());
+    if(next && !state.matches.some(m => matchDate(m) === todayKey)){
+      state.selectedDate = matchDate(next);
+      const [y, mo] = state.selectedDate.split("-").map(Number);
+      state.month = new Date(y, mo - 1, 1);
+    }
+  }
   state.loadFailed = errors.length > 0 && !state.matches.length;
   renderAll();
 
@@ -356,15 +368,18 @@ function renderAll(){
 function renderSummary(){
   const ms=visibleMatches();
   const now=Date.now();
-  const next=ms.find(m=>new Date(m.utcDate).getTime()>=now && !["CANCELLED","POSTPONED"].includes(m.status));
-  const teams=$("#nextMatchTeams"), meta=$("#nextMatchMeta");
+  const next=ms.find(m=>isUpcoming(m,now));
+  const last=[...ms].reverse().find(m=>m.status==="FINISHED" && resultOf(m));
+  const teams=$("#nextMatchTeams"), meta=$("#nextMatchMeta"), when=$("#nextMatchWhen");
   teams.classList.toggle("is-message", !next);
+  when.textContent="";
   if(next){
-    const team=t=>t?.shortName||t?.name||"A definir";
     const dia=localDate(next.utcDate,{weekday:"short",day:"2-digit",month:"short"}).replace(/\./g,"");
     const hora=localTime(next.utcDate).replace(":","h");
-    teams.textContent=`${team(next.homeTeam)} x ${team(next.awayTeam)}`;
+    teams.textContent=`${teamName(next.homeTeam)} x ${teamName(next.awayTeam)}`;
     meta.textContent=[next.competition?.name, `${dia} · ${hora}`, next.venue].filter(Boolean).join(" · ");
+    const tv=(next.broadcasts||[]).join(", ");
+    when.textContent=[countdown(next), tv?`Onde assistir: ${tv}`:""].filter(Boolean).join(" · ");
   }else if(state.loadFailed){
     teams.textContent="Não foi possível carregar os jogos";
     meta.textContent="Recarregue a página em alguns minutos.";
@@ -377,10 +392,61 @@ function renderSummary(){
     $("#competitionCount").textContent="—"; $("#competitionNote").textContent="Sem dados no momento";
     return;
   }
+  renderLastMatch(last);
+  $("#icsBtn").classList.toggle("hidden", !state.matches.some(m=>isUpcoming(m)));
   $("#totalMatches").textContent=ms.length;
   $("#totalMatchesNote").textContent="Na faixa de datas consultada";
   $("#competitionCount").textContent=new Set(ms.map(m=>m.competition?.code||m.competition?.name).filter(Boolean)).size;
   $("#competitionNote").textContent="Competições identificadas";
+}
+
+// "Hoje às 16h00", "Amanhã às 21h30", "Em 3 dias", "Ao vivo agora"
+function countdown(m){
+  if(["IN_PLAY","PAUSED"].includes(m.status)) return "Ao vivo agora";
+  const hora=localTime(m.utcDate).replace(":","h");
+  const dayMs=864e5, key=k=>Date.parse(`${k}T12:00:00Z`);
+  const days=Math.round((key(matchDate(m))-key(localDateKey(new Date().toISOString())))/dayMs);
+  if(days<=0) return `Hoje às ${hora}`;
+  if(days===1) return `Amanhã às ${hora}`;
+  return `Em ${days} dias`;
+}
+
+function renderLastMatch(last){
+  const box=$("#lastMatch"); if(!box) return;
+  if(!last){box.classList.add("hidden");return}
+  const s=last.score.fullTime, r=resultOf(last);
+  box.innerHTML=`Último jogo: ${esc(teamName(last.homeTeam))} ${s.home} x ${s.away} ${esc(teamName(last.awayTeam))} <span class="result-badge ${r}">${resultLabel[r]}</span>`;
+  box.classList.remove("hidden");
+}
+
+// Arquivo .ics com os próximos jogos, para o torcedor importar na agenda do celular
+function icsDate(iso){return new Date(iso).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")}
+function icsText(v){return String(v??"").replace(/\\/g,"\\\\").replace(/[,;]/g,m=>"\\"+m).replace(/\n/g,"\\n")}
+function buildIcs(matches){
+  const stamp=icsDate(new Date().toISOString());
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Galo Day//Calendario do Galo//PT-BR","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:Jogos do Galo"];
+  matches.forEach(m=>{
+    const tv=(m.broadcasts||[]).join(", ");
+    lines.push("BEGIN:VEVENT",
+      `UID:${icsText(m.id)}@galoday`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${icsDate(m.utcDate)}`,
+      "DURATION:PT2H",
+      `SUMMARY:${icsText(`${teamName(m.homeTeam)} x ${teamName(m.awayTeam)}`)}`,
+      `LOCATION:${icsText(m.venue||"")}`,
+      `DESCRIPTION:${icsText([m.competition?.name, tv?`Onde assistir: ${tv}`:""].filter(Boolean).join(" - "))}`,
+      "END:VEVENT");
+  });
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n")+"\r\n";
+}
+function downloadIcs(){
+  const upcoming=state.matches.filter(m=>isUpcoming(m));
+  if(!upcoming.length) return;
+  const url=URL.createObjectURL(new Blob([buildIcs(upcoming)],{type:"text/calendar;charset=utf-8"}));
+  const a=document.createElement("a"); a.href=url; a.download="jogos-do-galo.ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 function renderCompetitionFilter(){
@@ -397,7 +463,10 @@ function renderCalendar(){
   const ms=visibleMatches(), byDate=new Map();
   ms.forEach(match=>{const k=matchDate(match);if(!byDate.has(k))byDate.set(k,[]);byDate.get(k).push(match)});
   const today=localDateKey(new Date().toISOString());
-  const label=(g)=>`<span class="day-match-label ${colorClass(g)}">${esc(g.competition?.label||g.competition?.code||"JOGO")} · ${esc(g.homeTeam?.shortName||g.homeTeam?.name||"—")} x ${esc(g.awayTeam?.shortName||g.awayTeam?.name||"—")}</span>`;
+  const label=(g)=>{
+    const full=`${g.competition?.name?g.competition.name+": ":""}${teamName(g.homeTeam)} x ${teamName(g.awayTeam)}`;
+    return `<span class="day-match-label ${colorClass(g)}" title="${esc(full)}">x ${esc(teamName(opponentOf(g)))}</span>`;
+  };
   let html="";
   for(let i=0;i<42;i++){
     const d=new Date(start);d.setDate(start.getDate()+i);
@@ -407,7 +476,7 @@ function renderCalendar(){
     html+=`<button class="${classes}" data-date="${key}"><span class="day-number">${d.getDate()}</span>${games.slice(0,2).map(label).join("")}${games.length>2?`<span class="day-match-label">+${games.length-2} jogos</span>`:""}</button>`;
   }
   $("#calendarGrid").innerHTML=html;
-  $("#calendarGrid").querySelectorAll("[data-date]").forEach(btn=>btn.addEventListener("click",()=>{state.selectedDate=btn.dataset.date;renderCalendar();renderSelectedDay()}));
+  $("#calendarGrid").querySelectorAll("[data-date]").forEach(btn=>btn.addEventListener("click",()=>{state.userPickedDate=true;state.selectedDate=btn.dataset.date;renderCalendar();renderSelectedDay()}));
 }
 
 function renderSelectedDay(){
@@ -443,7 +512,7 @@ function renderList(){
     items.forEach(m=>{
       const h=m.homeTeam?.shortName||m.homeTeam?.name||"—",a=m.awayTeam?.shortName||m.awayTeam?.name||"—",s=m.score?.fullTime;
       const has=s?.home!=null&&s?.away!=null, r=resultOf(m);
-      html+=`<article class="list-match clickable ${colorClass(m)}" data-match-id="${esc(m.id)}" tabindex="0"><div class="list-date">${localTime(m.utcDate)}<small class="status-tag">${esc(statusNames[m.status]||m.status||"—")}</small></div><div class="list-teams">${esc(h)} <span style="color:#888">×</span> ${esc(a)}<small>${esc(m.venue||"Estádio a confirmar")}</small></div><div class="list-comp">${esc(m.competition?.name||"Competição")}</div><div class="list-score">${has?`${s.home} × ${s.away}`:"—"}${r?`<span class="result-badge ${r}">${resultLabel[r]}</span>`:""}</div></article>`;
+      html+=`<article class="list-match clickable ${colorClass(m)}" data-match-id="${esc(m.id)}" tabindex="0"><div class="list-date">${localTime(m.utcDate)}<small class="status-tag">${esc(statusNames[m.status]||m.status||"—")}</small></div><div class="list-teams">${esc(h)} <span style="color:var(--muted-2)">×</span> ${esc(a)}<small>${esc(m.venue||"Estádio a confirmar")}</small></div><div class="list-comp">${esc(m.competition?.name||"Competição")}</div><div class="list-score">${has?`${s.home} × ${s.away}`:"—"}${r?`<span class="result-badge ${r}">${resultLabel[r]}</span>`:""}</div></article>`;
     });
   });
   box.innerHTML=html;
@@ -492,7 +561,7 @@ function renderStandings(){
 
   const list = state.standings || [];
   if(!list.length){
-    body.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#888;padding:24px">Classificação ainda não disponível.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="8" class="empty-state" style="text-align:center;padding:24px">A classificação aparece aqui quando a ESPN publicar a tabela.</td></tr>`;
     return;
   }
 
@@ -954,9 +1023,10 @@ buildResponsiveSidebar();
 buildModal();
 
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
+$("#icsBtn").addEventListener("click",downloadIcs);
 $("#prevMonth").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()-1);renderCalendar()});
 $("#nextMonth").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()+1);renderCalendar()});
-$("#todayBtn").addEventListener("click",()=>{const now=new Date();state.month=new Date(now.getFullYear(),now.getMonth(),1);state.selectedDate=localDateKey(now.toISOString());renderCalendar();renderSelectedDay()});
+$("#todayBtn").addEventListener("click",()=>{state.userPickedDate=true;const now=new Date();state.month=new Date(now.getFullYear(),now.getMonth(),1);state.selectedDate=localDateKey(now.toISOString());renderCalendar();renderSelectedDay()});
 $("#competitionFilter").addEventListener("change",e=>{state.competition=e.target.value;renderAll()});
 $("#statusFilter").addEventListener("change",e=>{state.status=e.target.value;renderAll()});
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
@@ -981,6 +1051,7 @@ loadMatches();
       font-size:clamp(64px,16vw,150px);font-weight:900;letter-spacing:.06em;line-height:1}
     .intro-letters span{opacity:0;transform:translateY(-40px) scale(1.3);
       animation:introLetra .6s cubic-bezier(.2,.9,.3,1.2) forwards}
+    .intro-letters .intro-space{width:.32em;opacity:1;animation:none}
     .intro-letters i{font-style:normal;color:#e11d2e;opacity:0;animation:introLetra .6s .95s forwards}
     .intro-line{height:4px;width:0;margin:18px auto 0;background:#e11d2e;border-radius:2px;
       animation:introLinha .8s 1s ease forwards}
@@ -998,8 +1069,8 @@ loadMatches();
   el.setAttribute("aria-hidden", "true");
   el.innerHTML = `
     <div class="intro-inner">
-      <div class="intro-letters">${"GALODAY".split("").map((l, i) =>
-        `<span style="animation-delay:${0.2 + i * 0.18}s">${l}</span>`).join("")}<i>.</i></div>
+      <div class="intro-letters">${"GALO DAY".split("").map((l, i) =>
+        l === " " ? `<span class="intro-space"></span>` : `<span style="animation-delay:${0.2 + i * 0.18}s">${l}</span>`).join("")}<i>.</i></div>
       <div class="intro-line"></div>
       <p class="intro-sub">Calendário de jogos · Atlético-MG</p>
     </div>`;
