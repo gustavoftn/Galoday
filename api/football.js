@@ -162,6 +162,8 @@ module.exports = async function handler(req, res) {
           const home = competition.competitors?.find((c) => c.homeAway === "home");
           const away = competition.competitors?.find((c) => c.homeAway === "away");
           const status = mapStatus(competition.status?.type || event.status?.type);
+          // Placar também durante o jogo (ao vivo e intervalo), não só no fim
+          const temPlacar = ["FINISHED", "IN_PLAY", "PAUSED"].includes(status);
 
           return {
             id: `${liga.sigla}-${event.id}`,
@@ -173,10 +175,12 @@ module.exports = async function handler(req, res) {
             awayTeam: time(away),
             competition: { name: liga.nome, code: liga.sigla },
             venue: competition.venue?.fullName || "Estádio a confirmar",
+            // Minuto do jogo em andamento, ex.: "67'"
+            clock: status === "IN_PLAY" ? (competition.status?.displayClock || event.status?.displayClock || null) : null,
             score: {
               fullTime: {
-                home: status === "FINISHED" ? lerGols(home?.score) : null,
-                away: status === "FINISHED" ? lerGols(away?.score) : null
+                home: temPlacar ? lerGols(home?.score) : null,
+                away: temPlacar ? lerGols(away?.score) : null
               }
             },
             source: "espn"
@@ -210,7 +214,11 @@ module.exports = async function handler(req, res) {
     );
 
     // 4) Retorna os dados
-    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
+    // Com jogo em andamento, o cache dura 30 s para o placar ao vivo; fora disso, 5 min
+    const aoVivo = matches.some((m) => m.status === "IN_PLAY" || m.status === "PAUSED");
+    res.setHeader("Cache-Control", aoVivo
+      ? "s-maxage=30, stale-while-revalidate=30"
+      : "s-maxage=300, stale-while-revalidate=600");
     return res.status(200).json({
       success: true,
       team: {

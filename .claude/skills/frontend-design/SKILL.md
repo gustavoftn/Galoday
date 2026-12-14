@@ -51,7 +51,8 @@ Besides the table above, `style.css` defines `--panel-3` (calendar days, inner r
 - **Manrope** (800, sometimes 700) for display: h1, h2, scores, big numbers, percentages, the brand mark. Headlines use negative tracking (h1 is `letter-spacing:-1.4px`, `clamp(27px,3vw,38px)`).
 - **DM Sans** (400 to 800) for everything else: body, buttons, tables, labels.
 - Both are already loaded from Google Fonts in `index.html`. Do not add a third family. Do not introduce a monospace face for numbers; use `font-variant-numeric: tabular-nums` on DM Sans where columns of numbers must align (standings, stats).
-- Small data labels (filter labels, stat names such as `PARTIDAS ENCONTRADAS`, `dt` in stats) are uppercase DM Sans 800 at 8–9px with 1–2px tracking. That is an established brand pattern for **data labels on controls and stat tiles**; keep it there. Don't add a caps eyebrow above every new heading: the single `.eyebrow` in the topbar is enough.
+- Small data labels (filter labels, stat names such as `PARTIDAS ENCONTRADAS`, `dt` in stats) are uppercase DM Sans 800 at 11px with `.06em` tracking. That is an established brand pattern for **data labels on controls and stat tiles**; keep it there. Don't add a caps eyebrow above headings; the only one left is "PARTIDAS DO DIA", whose heading is just a date.
+- No text below 11px anywhere (the player names on the lineup pitch are the only exception, at 9–10px).
 
 ## Shape, space and elements
 
@@ -61,14 +62,14 @@ Besides the table above, `style.css` defines `--panel-3` (calendar days, inner r
 - Team crests sit in circles. `escudo.png` is the Atlético crest; use it as an image, never redraw or recolor it.
 - The black next-match block with the skewed alvinegro stripes at the top of the page is the site's one memorable element. Don't create a second one; new views use plain panels.
 - Page background: faint football-pitch line drawings (`campo-escuro.svg`, `campo-claro.svg`), set on `body` in `style.css`. It is texture, not decoration: keep it nearly invisible, and don't add other background images or patterns on top of it.
-- Layout: sticky 240px sidebar + main column (max 1600px, padding 38px 46px). Below the mobile breakpoint the sidebar collapses into a top bar with horizontally scrolling nav. Every new view must work at 360px wide.
+- Layout: sticky 240px sidebar + main column (max 1600px, padding 38px 46px). Below 720px the sidebar becomes a top block and the four views become a tab bar fixed to the bottom of the screen (icon above label), respecting the iPhone safe area. Every new view must work at 360px wide.
 - Icons: the nav uses inline SVGs from a 640×640 viewBox, filled with `currentColor`. Follow that; don't add an icon library.
 
 ## Writing (pt-BR)
 
 - All UI text is Brazilian Portuguese, sentence case for sentences and buttons ("Atualizar jogos", "Lista de jogos"). Use the vocabulary fans use: "Galo", "jogo", "partida", "rodada", "aproveitamento", "classificação", "mandante/visitante".
 - Matches are written `Atlético x Cruzeiro`, with a lowercase `x`, never "vs".
-- Dates and times in pt-BR format and Brasília time (`America/Sao_Paulo`): "dom, 14 dez · 16h00" style, 24-hour clock.
+- Dates and times in pt-BR format and Brasília time (`America/Sao_Paulo`): "dom, 14 dez · 16h00" style, 24-hour clock. Always format times with `localTime()` in `script.js`, which returns "16h00"; never "16:00".
 - Status labels already exist in `script.js` (Agendado, Horário definido, Ao vivo, Intervalo, Encerrado…). Reuse them; never create a second name for the same state.
 - Errors say what failed and what to do, without apology: "Não foi possível carregar a escalação. Tente atualizar em alguns minutos." Empty states point to the next action: "Nenhuma partida encontrada neste período. Mude o filtro de competição."
 - The product name is written "Galo Day" (two words) everywhere in text; the logo sets it as "GALO DAY.".

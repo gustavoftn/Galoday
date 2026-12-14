@@ -32,7 +32,8 @@ const localDateKey = (iso) => {
 const localDate = (iso, opts={day:"2-digit",month:"short"}) =>
   new Date(iso).toLocaleDateString("pt-BR",{...opts,timeZone:"America/Sao_Paulo"});
 
-const localTime = (iso) => new Date(iso).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"});
+// Horário no padrão do site: "16h00"
+const localTime = (iso) => new Date(iso).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"}).replace(":","h");
 
 const matchDate = (m) => localDateKey(m.utcDate);
 
@@ -59,160 +60,6 @@ function setConnection(text, status="loading"){
 function normalizeName(v){return String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
 
 // ---------- Estilos dos recursos novos (embutidos, não dependem do style.css) ----------
-function injectStyles(){
-  const css = `
-    .hidden{display:none!important}
-
-    /* Resultado e agendado */
-    .day-match.result-win,.list-match.result-win{border-left:4px solid var(--win)}
-    .day-match.result-draw,.list-match.result-draw{border-left:4px solid var(--draw)}
-    .day-match.result-loss,.list-match.result-loss{border-left:4px solid var(--loss)}
-    .day-match.status-scheduled,.list-match.status-scheduled{border-left:4px solid var(--scheduled)}
-    .day-match-label.result-win{color:var(--win-text)!important}
-    .day-match-label.result-draw{color:var(--draw-text)!important}
-    .day-match-label.result-loss{color:var(--loss-text)!important}
-    .day-match-label.status-scheduled{color:var(--scheduled-text)!important}
-    .result-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
-    .result-badge.win{background:rgba(34,197,94,.15);color:var(--win-text)}
-    .result-badge.draw{background:rgba(234,179,8,.15);color:var(--draw-text)}
-    .result-badge.loss{background:rgba(239,68,68,.15);color:var(--loss-text)}
-    .day-match.clickable,.list-match.clickable{cursor:pointer}
-    .day-match.clickable:hover,.list-match.clickable:hover{filter:brightness(1.15)}
-
-    /* Janela de detalhes */
-    .modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px}
-    .modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.72)}
-    .modal-card{position:relative;width:min(640px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;color:var(--text)}
-    .modal-close{position:absolute;top:8px;right:14px;background:none;border:0;color:var(--muted);font-size:30px;line-height:1;cursor:pointer}
-    .modal-head{text-align:center}
-    .modal-comp{color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
-    .modal-teams{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0}
-    .modal-team{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;text-align:center;font-weight:700}
-    .modal-crest{width:56px;height:56px;object-fit:contain}
-    .modal-score{font-size:32px;font-weight:900;white-space:nowrap}
-    .modal-info{display:grid;gap:10px;margin:18px 0}
-    .modal-info>div{display:grid;grid-template-columns:110px 1fr;gap:10px}
-    .modal-info dt{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
-    .modal-info dd{margin:0}
-    .modal-title{margin:22px 0 8px;font-size:15px;display:flex;justify-content:center}
-    .modal-muted{color:var(--muted-2);font-size:12px}
-    .modal-sum{font-size:13px}
-    .modal-sum .win{color:var(--win-text)}.modal-sum .draw{color:var(--draw-text)}.modal-sum .loss{color:var(--loss-text)}
-    .h2h-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
-    .h2h-row{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;padding:8px 10px;background:#0e0e0e;border-radius:10px;border-left:4px solid #444;font-size:13px}
-    .h2h-row .h2h-comp{grid-column:2;color:var(--muted-2);font-size:11px}
-    .h2h-row.result-win{border-left-color:var(--win)}
-    .h2h-row.result-draw{border-left-color:var(--draw)}
-    .h2h-row.result-loss{border-left-color:var(--loss)}
-    .standings-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:15px}
-    .standings-heading h2{font:800 21px Manrope;margin:0}
-    .standings-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
-    .standings-table-wrap{overflow-x:auto}
-    .standings-table{width:100%;border-collapse:collapse;min-width:620px}
-    .standings-table th{padding:10px 12px;color:var(--muted-2);font-size:9px;text-transform:uppercase;text-align:right;border-bottom:1px solid var(--line)}
-    .standings-table th:nth-child(1),.standings-table th:nth-child(2){text-align:left}
-    .standings-table td{padding:12px;color:var(--text-2);font-size:12px;text-align:right;border-bottom:1px solid var(--line)}
-    .standings-table td:nth-child(1),.standings-table td:nth-child(2){text-align:left}
-    .standings-club{display:flex;align-items:center;gap:9px;font-weight:700}
-    .standings-club img{width:26px;height:26px;object-fit:contain}
-    .standings-table tr.galo td{background:rgba(215,25,32,.09)}
-    .standings-rank{color:var(--muted);font-weight:800}
-    .points-cell{color:var(--text);font-weight:900}
-    @media(max-width:720px){.standings-heading{align-items:flex-start;flex-direction:column}}
-    /* Sidebar responsivo */
-    /* Abas do menu no celular: só a faixa rola, a página não */
-html,body{max-width:100%}
-body{overflow-x:clip}
-@media(max-width:480px){
-.nav-scroll{
-  display:flex!important;flex-wrap:nowrap!important;gap:8px;
-  overflow-x:auto;overflow-y:hidden;max-width:100%;
-  -webkit-overflow-scrolling:touch;scrollbar-width:none;
-  scroll-snap-type:x proximity;padding-bottom:4px}
-.nav-scroll::-webkit-scrollbar{display:none}
-.nav-scroll .nav-item{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start}
-}
-.app-sidebar-fix{min-width:0;max-width:100%}
-@media(min-width:901px){
-  .sidebar-sticky{position:sticky!important;top:0;align-self:start;height:100vh;overflow-y:auto}
-}
-@media(max-width:900px){
-  /* No celular/tablet a sidebar vira o topo da página: ocupa a largura toda */
-  .sidebar-sticky{position:static!important;width:100%!important;max-width:100%!important;min-width:0!important;
-    height:auto!important;grid-column:1/-1;justify-self:stretch;align-self:stretch;box-sizing:border-box}
-  .nav-scroll{width:100%;min-width:0}
-}
-
-/* Aproveitamento (cores neutras; o style.css do site tem prioridade) */
-:where(.perf-grid){display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-:where(.perf-card){padding:18px;color:inherit;background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.28);border-radius:14px;display:grid;gap:12px}
-:where(.perf-card.perf-total){background:rgba(215,25,32,.07);border-color:rgba(215,25,32,.4)}
-:where(.perf-card header){display:flex;align-items:center;justify-content:space-between;gap:10px}
-:where(.perf-card h3){margin:0;font-size:16px;color:inherit}
-:where(.perf-pct){font-size:26px;font-weight:900;color:inherit}
-:where(.perf-bar){height:10px;background:rgba(127,127,127,.25);border-radius:999px;overflow:hidden}
-:where(.perf-bar i){display:block;height:100%;border-radius:999px}
-:where(.perf-bar i.tier-high){background:var(--win)}
-:where(.perf-bar i.tier-mid){background:var(--draw)}
-:where(.perf-bar i.tier-low){background:var(--loss)}
-:where(.perf-stats){display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0}
-:where(.perf-stats>div){text-align:center;padding:8px 4px;background:rgba(127,127,127,.12);border-radius:9px}
-:where(.perf-stats dt){font-size:10px;letter-spacing:.08em;opacity:.65}
-:where(.perf-stats dd){margin:2px 0 0;font-weight:800;font-size:15px;color:inherit}
-:where(.perf-card small){font-size:12px;opacity:.65}
-
-    /* Escalações / campinho único (2 times) */
-    .lineup-wrap{display:grid;gap:12px;margin:8px 0 4px}
-    .lineup-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-    .lineup-head-team{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800}
-    .lineup-formation{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(215,25,32,.15);color:#f87171;font-size:11px;font-weight:800;letter-spacing:.04em}
-    .pitch-full{position:relative;width:100%;aspect-ratio:16/10;min-height:280px;border-radius:12px;overflow:hidden;
-      background:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 7%,transparent 7% 14%),linear-gradient(90deg,#1a7a42 0%,#146b38 50%,#1a7a42 100%);
-      border:2px solid rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
-    .pitch-full-marks{position:absolute;inset:5% 3%;border:1.5px solid rgba(255,255,255,.32);border-radius:3px;pointer-events:none}
-    .pitch-full-marks::before{content:"";position:absolute;top:0;bottom:0;left:50%;border-left:1.5px solid rgba(255,255,255,.32)}
-    .pitch-full-marks::after{content:"";position:absolute;left:50%;top:50%;width:14%;aspect-ratio:1;border:1.5px solid rgba(255,255,255,.32);border-radius:50%;transform:translate(-50%,-50%)}
-    .pitch-box-l,.pitch-box-r{position:absolute;top:50%;transform:translateY(-50%);height:48%;width:12%;border:1.5px solid rgba(255,255,255,.32);pointer-events:none}
-    .pitch-box-l{left:0;border-right:none;border-radius:2px 0 0 2px}
-    .pitch-box-r{right:0;border-left:none;border-radius:0 2px 2px 0}
-    .pitch-halves{position:absolute;inset:6% 2%;display:grid;grid-template-columns:1fr 1fr;gap:2%;z-index:1}
-    .pitch-half{display:flex;justify-content:space-between;align-items:stretch;min-width:0}
-    .pitch-half.is-away{flex-direction:row-reverse}
-    .pitch-col{display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;flex:1;min-width:0;gap:2px}
-    .pitch-player{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:70px;min-width:0}
-    .pitch-num{width:26px;height:26px;border-radius:50%;background:#fff;color:#111;font-weight:900;font-size:11px;
-      display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.4);border:2px solid rgba(0,0,0,.1);flex-shrink:0}
-    .pitch-player.is-galo .pitch-num{background: repeating-linear-gradient(
-        90deg,
-        #111111,
-        #111111 6px,
-        #ffffff 6px,
-        #ffffff 12px
-    );
-    color: #ffd700;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 2px #000;
-    border-color: rgba(255, 255, 255, 0.35);}
-    .pitch-player.is-away-team .pitch-num{background:#1e293b;color:#fff;border-color:rgba(255,255,255,.25)}
-    .pitch-name{font-size:9px;line-height:1.15;text-align:center;color:#fff;font-weight:700;
-      text-shadow:0 1px 2px rgba(0,0,0,.85);max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
-    .bench-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    .lineup-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-    .lineup-list li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:5px 6px;border-radius:8px;font-size:12px;background:rgba(127,127,127,.08)}
-    .lineup-jersey{font-weight:800;color:#aaa;text-align:center}
-    .lineup-pos{color:#777;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
-    .lineup-bench-title{margin:0 0 4px;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.08em}
-    .lineup-empty{color:#888;font-size:12px;margin:0}
-    @media(max-width:560px){
-      .pitch-full{aspect-ratio:4/3;min-height:220px}
-      .pitch-name{font-size:8px}.pitch-num{width:22px;height:22px;font-size:10px}
-      .bench-grid{grid-template-columns:1fr}
-    }
-    `;
-  const style = document.createElement("style");
-  style.id = "app-extra-styles";
-  style.textContent = css;
-  document.head.appendChild(style);
-}
 
 // Aviso de carregamento: só aparece para o admin (logado)
 let noticeText = "";
@@ -225,7 +72,8 @@ const isGalo = (t) => /atletico[\s-]*(mg|mineiro)/.test(normalizeName(t?.name ||
 const resultLabel = { win: "Vitória", draw: "Empate", loss: "Derrota" };
 const teamName = (t) => t?.shortName || t?.name || "A definir";
 const opponentOf = (m) => isGalo(m.homeTeam) ? m.awayTeam : m.homeTeam;
-const isUpcoming = (m, now=Date.now()) => new Date(m.utcDate).getTime() >= now - 2*3600e3 && !["FINISHED","CANCELLED","POSTPONED"].includes(m.status);
+const isLive = (m) => ["IN_PLAY","PAUSED"].includes(m.status);
+const isUpcoming = (m, now=Date.now()) => isLive(m) || (new Date(m.utcDate).getTime() >= now - 2*3600e3 && !["FINISHED","CANCELLED","POSTPONED"].includes(m.status));
 
 function resultOf(m){
   if(m.status !== "FINISHED") return null;
@@ -289,8 +137,8 @@ function matchIdentity(m){
   return matchDate(m);
 }
 
-async function loadMatches(){
-  hideNotice(); setConnection("Carregando partidas…", "loading");
+async function loadMatches({ silent = false } = {}){
+  if(!silent){ hideNotice(); setConnection("Carregando partidas…", "loading"); }
   const errors = [];
   let apiMatches = [];
   let manualMatches = [];
@@ -372,11 +220,16 @@ function renderSummary(){
   const last=[...ms].reverse().find(m=>m.status==="FINISHED" && resultOf(m));
   const teams=$("#nextMatchTeams"), meta=$("#nextMatchMeta"), when=$("#nextMatchWhen");
   teams.classList.toggle("is-message", !next);
+  const label=$("#nextMatchLabel"), liveNow=!!next && isLive(next);
+  label.textContent=liveNow?"Ao vivo":"Próximo jogo";
+  label.classList.toggle("is-live", liveNow);
   when.textContent="";
   if(next){
     const dia=localDate(next.utcDate,{weekday:"short",day:"2-digit",month:"short"}).replace(/\./g,"");
-    const hora=localTime(next.utcDate).replace(":","h");
-    teams.textContent=`${teamName(next.homeTeam)} x ${teamName(next.awayTeam)}`;
+    const hora=localTime(next.utcDate);
+    const live=isLive(next), sc=next.score?.fullTime;
+    const placar=live && sc?.home!=null && sc?.away!=null ? `${sc.home} x ${sc.away}` : "x";
+    teams.textContent=`${teamName(next.homeTeam)} ${placar} ${teamName(next.awayTeam)}`;
     meta.textContent=[next.competition?.name, `${dia} · ${hora}`, next.venue].filter(Boolean).join(" · ");
     const tv=(next.broadcasts||[]).join(", ");
     when.textContent=[countdown(next), tv?`Onde assistir: ${tv}`:""].filter(Boolean).join(" · ");
@@ -402,8 +255,9 @@ function renderSummary(){
 
 // "Hoje às 16h00", "Amanhã às 21h30", "Em 3 dias", "Ao vivo agora"
 function countdown(m){
-  if(["IN_PLAY","PAUSED"].includes(m.status)) return "Ao vivo agora";
-  const hora=localTime(m.utcDate).replace(":","h");
+  if(m.status==="PAUSED") return "Intervalo";
+  if(m.status==="IN_PLAY") return m.clock ? `Ao vivo, ${m.clock}` : "Ao vivo agora";
+  const hora=localTime(m.utcDate);
   const dayMs=864e5, key=k=>Date.parse(`${k}T12:00:00Z`);
   const days=Math.round((key(matchDate(m))-key(localDateKey(new Date().toISOString())))/dayMs);
   if(days<=0) return `Hoje às ${hora}`;
@@ -1018,12 +872,19 @@ function buildResponsiveSidebar(){
 }
 
 // ---------- Inicialização ----------
-injectStyles();
 buildResponsiveSidebar();
 buildModal();
 
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
 $("#icsBtn").addEventListener("click",downloadIcs);
+
+// Atualização automática: a cada minuto quando há jogo ao vivo ou começando em até 30 min
+setInterval(()=>{
+  if(document.visibilityState!=="visible" || !state.loaded) return;
+  const now=Date.now();
+  const perto=state.matches.some(m=>isLive(m) || (m.status!=="FINISHED" && Math.abs(new Date(m.utcDate).getTime()-now) < 30*60e3));
+  if(perto) loadMatches({ silent: true });
+}, 60e3);
 $("#prevMonth").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()-1);renderCalendar()});
 $("#nextMonth").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()+1);renderCalendar()});
 $("#todayBtn").addEventListener("click",()=>{state.userPickedDate=true;const now=new Date();state.month=new Date(now.getFullYear(),now.getMonth(),1);state.selectedDate=localDateKey(now.toISOString());renderCalendar();renderSelectedDay()});
