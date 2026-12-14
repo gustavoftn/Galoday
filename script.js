@@ -1034,6 +1034,7 @@ document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=
 loadMatches();
 
 // ---------- Animação de entrada (sem som) ----------
+// Mesma linguagem do bloco "Próximo jogo": fundo preto, listras alvinegras inclinadas e o logo.
 (function intro(){
   // Mostra uma vez por sessão
   if(sessionStorage.getItem("intro_visto")) return;
@@ -1042,24 +1043,36 @@ loadMatches();
   sessionStorage.setItem("intro_visto", "1");
 
   const css = `
-    #intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;
-      background:radial-gradient(circle at 50% 40%,#1c1c1c 0%,#000 70%);color:#fff;
-      transition:opacity .7s ease,transform .7s ease;cursor:pointer}
-    #intro.sair{opacity:0;transform:scale(1.08);pointer-events:none}
-    .intro-inner{text-align:center;padding:24px}
-    .intro-letters{display:flex;justify-content:center;align-items:baseline;
-      font-size:clamp(64px,16vw,150px);font-weight:900;letter-spacing:.06em;line-height:1}
-    .intro-letters span{opacity:0;transform:translateY(-40px) scale(1.3);
-      animation:introLetra .6s cubic-bezier(.2,.9,.3,1.2) forwards}
-    .intro-letters .intro-space{width:.32em;opacity:1;animation:none}
-    .intro-letters i{font-style:normal;color:#e11d2e;opacity:0;animation:introLetra .6s .95s forwards}
-    .intro-line{height:4px;width:0;margin:18px auto 0;background:#e11d2e;border-radius:2px;
-      animation:introLinha .8s 1s ease forwards}
-    .intro-sub{margin:18px 0 0;color:#aaa;letter-spacing:.2em;text-transform:uppercase;
-      font-size:12px;opacity:0;animation:introFade .6s 1.5s forwards}
-    @keyframes introLetra{to{opacity:1;transform:none}}
-    @keyframes introLinha{to{width:min(320px,60vw)}}
-    @keyframes introFade{to{opacity:1}}`;
+    #intro{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,36%);
+      background:#000;color:#fff;overflow:hidden;cursor:pointer;
+      transition:transform .65s cubic-bezier(.7,0,.25,1)}
+    #intro.sair{transform:translateY(-100%);pointer-events:none}
+    .intro-body{display:flex;flex-direction:column;justify-content:center;gap:22px;padding:0 0 0 clamp(28px,8vw,120px);position:relative;z-index:1}
+    .intro-brand{display:flex;align-items:center;gap:clamp(14px,2vw,24px)}
+    .intro-mark{flex-shrink:0;width:clamp(52px,7vw,92px);aspect-ratio:1;border:clamp(3px,.35vw,4px) solid #fff;border-radius:22%;
+      display:grid;place-items:center;font:800 clamp(28px,4vw,50px) Manrope,sans-serif;
+      opacity:0;transform:skew(-5deg) scale(.6);animation:introMark .55s .3s cubic-bezier(.2,.9,.3,1.2) forwards}
+    .intro-name{display:flex;align-items:baseline;overflow:hidden;padding-bottom:.08em;
+      font:800 clamp(44px,9vw,128px)/1 Manrope,sans-serif;letter-spacing:-.03em;white-space:nowrap}
+    .intro-name span{display:inline-block;transform:translateY(110%);animation:introSobe .55s cubic-bezier(.2,.8,.2,1) forwards}
+    .intro-name .intro-space{width:.26em}
+    .intro-name i{font-style:normal;color:#d71920;display:inline-block;opacity:0;transform:scale(0);
+      animation:introPonto .4s 1.15s cubic-bezier(.2,.9,.3,1.6) forwards}
+    .intro-sub{margin:0;font:500 clamp(15px,1.6vw,20px) "DM Sans",sans-serif;color:#cfcfcf;opacity:0;animation:introFade .5s 1.35s forwards}
+    .intro-stripes{background:repeating-linear-gradient(90deg,#fff 0 clamp(18px,2.2vw,34px),#000 0 clamp(36px,4.4vw,68px));
+      transform:skew(-5deg) translateX(110%);margin:-40px -80px -40px 0;
+      -webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%);
+      animation:introListras .8s .05s cubic-bezier(.2,.8,.2,1) forwards}
+    @keyframes introListras{to{transform:skew(-5deg) translateX(0)}}
+    @keyframes introMark{to{opacity:1;transform:skew(-5deg) scale(1)}}
+    @keyframes introSobe{to{transform:none}}
+    @keyframes introPonto{to{opacity:1;transform:none}}
+    @keyframes introFade{to{opacity:1}}
+    @media (max-width:720px){
+      #intro{grid-template-columns:1fr;grid-template-rows:28vh 1fr}
+      .intro-stripes{order:-1;margin:-20px -40px 0;-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent);mask-image:linear-gradient(180deg,#000 40%,transparent)}
+      .intro-body{justify-content:center;padding:0 24px 14vh}
+    }`;
   const style = document.createElement("style");
   style.textContent = css;
   document.head.appendChild(style);
@@ -1068,12 +1081,15 @@ loadMatches();
   el.id = "intro";
   el.setAttribute("aria-hidden", "true");
   el.innerHTML = `
-    <div class="intro-inner">
-      <div class="intro-letters">${"GALO DAY".split("").map((l, i) =>
-        l === " " ? `<span class="intro-space"></span>` : `<span style="animation-delay:${0.2 + i * 0.18}s">${l}</span>`).join("")}<i>.</i></div>
-      <div class="intro-line"></div>
-      <p class="intro-sub">Calendário de jogos · Atlético-MG</p>
-    </div>`;
+    <div class="intro-body">
+      <div class="intro-brand">
+        <div class="intro-mark">G</div>
+        <div class="intro-name">${"GALO DAY".split("").map((l, i) =>
+          l === " " ? `<span class="intro-space"></span>` : `<span style="animation-delay:${0.5 + i * 0.06}s">${l}</span>`).join("")}<i>.</i></div>
+      </div>
+      <p class="intro-sub">Calendário de jogos do Atlético-MG</p>
+    </div>
+    <div class="intro-stripes"></div>`;
   document.body.appendChild(el);
   document.body.style.overflow = "hidden";
 
@@ -1085,10 +1101,10 @@ loadMatches();
     setTimeout(() => {
       el.remove();
       document.body.style.overflow = "";
-    }, 800);
+    }, 700);
   }
 
-  setTimeout(fechar, 2800);             // fecha sozinha
+  setTimeout(fechar, 2600);             // fecha sozinha
   el.addEventListener("click", fechar); // ou ao clicar
   document.addEventListener("keydown", e => { if(e.key === "Escape") fechar(); });
 })();

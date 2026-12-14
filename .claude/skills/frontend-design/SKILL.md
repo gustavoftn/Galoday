@@ -60,6 +60,7 @@ Besides the table above, `style.css` defines `--panel-3` (calendar days, inner r
 - Brand mark: a "G" in Manrope 800 inside a 2px outlined rounded square, `transform: skew(-5deg)`. The slight forward lean is the brand's only gesture of motion; you may reuse that skew for one emphatic element per screen, not more.
 - Team crests sit in circles. `escudo.png` is the Atlético crest; use it as an image, never redraw or recolor it.
 - The black next-match block with the skewed alvinegro stripes at the top of the page is the site's one memorable element. Don't create a second one; new views use plain panels.
+- Page background: faint football-pitch line drawings (`campo-escuro.svg`, `campo-claro.svg`), set on `body` in `style.css`. It is texture, not decoration: keep it nearly invisible, and don't add other background images or patterns on top of it.
 - Layout: sticky 240px sidebar + main column (max 1600px, padding 38px 46px). Below the mobile breakpoint the sidebar collapses into a top bar with horizontally scrolling nav. Every new view must work at 360px wide.
 - Icons: the nav uses inline SVGs from a 640×640 viewBox, filled with `currentColor`. Follow that; don't add an icon library.
 
