@@ -313,10 +313,10 @@ h1,h2,h3{text-wrap:balance}
   .standings-panel .standings-club img{width:18px;height:18px}
 }
 
-/* ===== Fundo: linhas de um campo de futebol, bem apagadas ===== */
-body{background-image:url(campo-escuro.svg);background-repeat:no-repeat;background-position:calc(50% + 120px) 40px;background-size:min(1500px,120vw) auto}
-html[data-theme="light"] body{background-image:url(campo-claro.svg)}
-@media (max-width:720px){body{background-position:center 380px;background-size:170vw auto}}
+/* ===== Fundo: luz de refletor vinda do topo, sem desenho atrás do texto ===== */
+body{background-image:radial-gradient(ellipse 70% 55% at 60% -8%,rgba(255,255,255,.11),rgba(255,255,255,.03) 45%,transparent 75%);background-repeat:no-repeat}
+html[data-theme="light"]{--bg:#ebe8e5}
+html[data-theme="light"] body{background-image:radial-gradient(ellipse 70% 55% at 60% -8%,#ffffff,rgba(255,255,255,.5) 45%,transparent 75%)}
 
 /* ===== Celular: abas fixas no rodapé, como num app ===== */
 @media (max-width:720px){

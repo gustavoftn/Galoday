@@ -18,7 +18,6 @@ Site: https://galoday.vercel.app
 | `api/jogo.js` | Busca na ESPN os detalhes de um jogo (escalações, transmissão, estádio) |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Permitem instalar o site como app na tela inicial |
 | `og-image.png` | Imagem que aparece ao compartilhar o link |
-| `campo-escuro.svg`, `campo-claro.svg` | Linhas de campo do fundo da página |
 
 ## De onde vêm os dados
 

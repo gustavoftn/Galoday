@@ -9,7 +9,7 @@
   function apply(theme) {
     root.setAttribute("data-theme", theme);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "light" ? "#f5f3f1" : "#101010");
+    if (meta) meta.setAttribute("content", theme === "light" ? "#ebe8e5" : "#101010");
     var btn = document.getElementById("themeBtn");
     if (btn) {
       btn.querySelector("span").textContent = theme === "light" ? "☾" : "☀";
