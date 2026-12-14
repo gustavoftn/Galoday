@@ -52,7 +52,10 @@ async function api(params) {
 
 function showNotice(msg){const n=$("#notice"); if(!n) return; n.textContent=msg; n.classList.remove("hidden"); n.style.display=""}
 function hideNotice(){const n=$("#notice"); if(!n) return; n.classList.add("hidden"); n.style.display="none"}
-function setConnection(text){const c=$("#connectionText"); if(c) c.textContent=text}
+function setConnection(text, status="loading"){
+  const c=$("#connectionText"); if(c) c.textContent=text;
+  const d=$("#connectionDot"); if(d) d.className=`live-dot is-${status}`;
+}
 function normalizeName(v){return String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
 
 // ---------- Estilos dos recursos novos (embutidos, não dependem do style.css) ----------
@@ -284,8 +287,7 @@ function matchIdentity(m){
 }
 
 async function loadMatches(){
-  hideNotice(); setConnection("Carregando partidas…");
-  const rb = $("#refreshBtn"); if(rb) rb.disabled = true;
+  hideNotice(); setConnection("Carregando partidas…", "loading");
   const errors = [];
   let apiMatches = [];
   let manualMatches = [];
@@ -298,9 +300,8 @@ async function loadMatches(){
     state.team = { name: "Clube Atlético Mineiro", shortName: "Atlético-MG" };
     state.standings = Array.isArray(data.standings) ? data.standings : [];
 
-    const crest = data.crest || "https://media.api-sports.io/football/teams/1062.png";
     const cc = $("#clubCrest");
-    if(cc) cc.innerHTML = `<img src="${esc(crest)}" alt="Escudo do Atlético-MG" style="width:34px;height:34px;object-fit:contain;display:block">`;
+    if(cc && data.crest) cc.innerHTML = `<img src="${esc(data.crest)}" alt="Escudo do Atlético-MG">`;
   } catch(e) {
     errors.push(`ESPN: ${e.message}`);
   }
@@ -322,20 +323,23 @@ async function loadMatches(){
   });
 
   state.matches = [...combined.values()].sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+  state.loaded = true;
+  state.loadFailed = errors.length > 0 && !state.matches.length;
   renderAll();
 
-  setConnection(errors.length === 0 ? "Dados atualizados" : state.matches.length ? "Dados parcialmente carregados" : "Falha na conexão");
+  if(errors.length === 0) setConnection("Dados atualizados", "ok");
+  else if(state.matches.length) setConnection("Dados parcialmente carregados", "partial");
+  else setConnection("Falha na conexão", "error");
   const apiCount = apiMatches.length, manualCount = manualMatches.length;
 
   if(errors.length){
     noticeText = `${state.matches.length} partidas carregadas (${apiCount} da ESPN e ${manualCount} do Supabase). ${errors.join(" | ")}`;
   }else if(!state.matches.length){
-    noticeText = "Nenhuma partida encontrada. Verifique a cobertura da ESPN ou tente atualizar.";
+    noticeText = "Nenhuma partida encontrada. Recarregue a página em alguns minutos.";
   }else{
     noticeText = `Calendário carregado: ${state.matches.length} partidas — ${apiCount} da ESPN e ${manualCount} cadastradas no Supabase.`;
   }
   updateNotice();
-  if(rb) rb.disabled = false;
 }
 
 // ---------- Desenho na tela ----------
@@ -353,10 +357,30 @@ function renderSummary(){
   const ms=visibleMatches();
   const now=Date.now();
   const next=ms.find(m=>new Date(m.utcDate).getTime()>=now && !["CANCELLED","POSTPONED"].includes(m.status));
+  const teams=$("#nextMatchTeams"), meta=$("#nextMatchMeta");
+  teams.classList.toggle("is-message", !next);
+  if(next){
+    const team=t=>t?.shortName||t?.name||"A definir";
+    const dia=localDate(next.utcDate,{weekday:"short",day:"2-digit",month:"short"}).replace(/\./g,"");
+    const hora=localTime(next.utcDate).replace(":","h");
+    teams.textContent=`${team(next.homeTeam)} x ${team(next.awayTeam)}`;
+    meta.textContent=[next.competition?.name, `${dia} · ${hora}`, next.venue].filter(Boolean).join(" · ");
+  }else if(state.loadFailed){
+    teams.textContent="Não foi possível carregar os jogos";
+    meta.textContent="Recarregue a página em alguns minutos.";
+  }else if(state.loaded){
+    teams.textContent="Nenhum jogo marcado";
+    meta.textContent="Os próximos jogos aparecem aqui assim que forem divulgados.";
+  }
+  if(state.loadFailed){
+    $("#totalMatches").textContent="—"; $("#totalMatchesNote").textContent="Sem dados no momento";
+    $("#competitionCount").textContent="—"; $("#competitionNote").textContent="Sem dados no momento";
+    return;
+  }
   $("#totalMatches").textContent=ms.length;
-  $("#nextMatchDate").textContent=next?localDate(next.utcDate,{day:"2-digit",month:"short"}):"—";
-  $("#nextMatchOpponent").textContent=next?`${next.homeTeam?.shortName||next.homeTeam?.name} x ${next.awayTeam?.shortName||next.awayTeam?.name}`:"Nenhum jogo futuro encontrado";
+  $("#totalMatchesNote").textContent="Na faixa de datas consultada";
   $("#competitionCount").textContent=new Set(ms.map(m=>m.competition?.code||m.competition?.name).filter(Boolean)).size;
+  $("#competitionNote").textContent="Competições identificadas";
 }
 
 function renderCompetitionFilter(){
@@ -935,7 +959,6 @@ $("#nextMonth").addEventListener("click",()=>{state.month.setMonth(state.month.g
 $("#todayBtn").addEventListener("click",()=>{const now=new Date();state.month=new Date(now.getFullYear(),now.getMonth(),1);state.selectedDate=localDateKey(now.toISOString());renderCalendar();renderSelectedDay()});
 $("#competitionFilter").addEventListener("change",e=>{state.competition=e.target.value;renderAll()});
 $("#statusFilter").addEventListener("change",e=>{state.status=e.target.value;renderAll()});
-$("#refreshBtn").addEventListener("click",loadMatches);
 document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
 
 loadMatches();
@@ -944,6 +967,8 @@ loadMatches();
 (function intro(){
   // Mostra uma vez por sessão
   if(sessionStorage.getItem("intro_visto")) return;
+  // Quem desativou animações no sistema vai direto para o calendário
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   sessionStorage.setItem("intro_visto", "1");
 
   const css = `
@@ -963,12 +988,7 @@ loadMatches();
       font-size:12px;opacity:0;animation:introFade .6s 1.5s forwards}
     @keyframes introLetra{to{opacity:1;transform:none}}
     @keyframes introLinha{to{width:min(320px,60vw)}}
-    @keyframes introFade{to{opacity:1}}
-    @media (prefers-reduced-motion:reduce){
-      #intro *{animation-duration:.01s!important;animation-delay:0s!important}
-      #intro{transition:opacity .2s}
-      #intro.sair{transform:none}
-    }`;
+    @keyframes introFade{to{opacity:1}}`;
   const style = document.createElement("style");
   style.textContent = css;
   document.head.appendChild(style);

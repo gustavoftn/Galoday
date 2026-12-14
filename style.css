@@ -7,29 +7,24 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:"DM Sans",sans-
 button,select{font:inherit}
 button{cursor:pointer}
 .app-shell{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}
-.sidebar{position: fixed;
-  top: 0;
-  left: 0;
-  width: 240px;
-  height: 100vh;background:#151515;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh}
+.sidebar{background:#151515;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text);margin:2px 4px 36px}
 .brand-mark{width:42px;height:42px;border:2px solid #ffffff;display:grid;place-items:center;font:800 22px Manrope;border-radius:10px;transform:skew(-5deg)}
 .brand strong{font:800 19px Manrope;letter-spacing:1.5px}.brand-dot{color:var(--red)}
 .brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.7px;margin-top:3px}
 .club-card{display:flex;align-items:center;gap:12px;background:#202020;border:1px solid #303030;border-radius:12px;padding:13px 11px;margin-bottom:28px}
-.club-crest{height:40px;width:40px;border-radius:50%;background:#080808;border:1px solid #555;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff}
+.club-crest{height:40px;width:40px;border-radius:50%;background:#080808;border:1px solid #555;display:grid;place-items:center;flex-shrink:0}.club-crest img{width:30px;height:30px;object-fit:contain;display:block}
 .club-card strong{font-size:13px;display:block}.club-card small{font-size:11px;color:var(--muted);display:block;margin-top:4px}
 .side-nav{display:grid;gap:7px}.nav-item{border:0;background:transparent;color:#aaa;text-align:left;padding:13px 14px;border-radius:9px;font-weight:600;font-size:13px;display:flex;gap:12px;align-items:center}
 .nav-item span{font-size:19px;width:20px;text-align:center}.nav-item:hover,.nav-item.active{background:#363333;color:#fff}.nav-item.active{box-shadow:inset 3px 0 #ffffff}
 .sidebar-bottom{margin-top:auto;color:#9c9c9c;font-size:11px;display:flex;align-items:center;gap:9px;padding:12px 5px}
-.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #31b36b88}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}.live-dot.is-ok{background:var(--green);box-shadow:0 0 10px #31b36b88}.live-dot.is-error{background:var(--red)}
 .main{max-width:1600px;width:100%;margin:0 auto;padding:38px 46px 24px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:27px}
 .eyebrow{font-size:9px;letter-spacing:2px;color:#a4a4a4;font-weight:800;margin:0 0 9px}
 h1,h2,h3,p{margin-top:0}h1{font:800 clamp(27px,3vw,38px) Manrope;letter-spacing:-1.4px;margin-bottom:6px}h1 span{color:var(--red)}
 .subtitle{color:var(--muted);font-size:13px;margin:0}
-.refresh-btn{background:var(--red);border:0;color:white;padding:12px 17px;border-radius:8px;font-weight:700;font-size:12px;box-shadow:0 7px 18px #d719202b}.refresh-btn span{font-size:17px;margin-right:7px}
-.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:20px}
 .summary-card{background:linear-gradient(140deg,#1d1d1d,#171717);border:1px solid var(--line);border-radius:12px;padding:17px 19px;min-height:112px}
 .summary-label{font-size:9px;letter-spacing:1.5px;color:#aaa;font-weight:800;display:block;margin-bottom:9px}
 .summary-card strong{font:800 26px Manrope;display:block}.summary-card small{color:var(--muted);font-size:11px;display:block;margin-top:3px}
@@ -53,7 +48,6 @@ h1,h2,h3,p{margin-top:0}h1{font:800 clamp(27px,3vw,38px) Manrope;letter-spacing:
 .list-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:15px}.count-pill{border:1px solid #3a3a3a;background:#222;border-radius:30px;padding:7px 11px;color:#ccc;font-size:10px}
 .matches-list{display:grid;gap:9px}.date-group{color:#999;font-size:10px;letter-spacing:1.3px;font-weight:800;margin:16px 0 1px}.list-match{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(110px,.55fr) 90px;gap:12px;align-items:center;background:#1b1b1b;border:1px solid #2d2d2d;border-radius:10px;padding:14px 16px}
 .list-date{font-size:11px;color:#ddd;font-weight:700}.list-teams{font-size:12px;font-weight:700}.list-teams small{display:block;color:#999;font-size:10px;font-weight:500;margin-top:5px}.list-comp{font-size:10px;color:#aaa}.list-score{text-align:right;font:800 14px Manrope}.status-tag{display:inline-block;font:700 9px "DM Sans";padding:5px 7px;border-radius:5px;background:#292929;color:#bbb;margin-top:5px}
-footer{border-top:1px solid #282828;margin-top:30px;padding-top:14px;display:flex;justify-content:space-between;gap:10px;color:#777;font-size:9px}
 .nav-item span {
   width: 18px;
   height: 18px;
@@ -113,7 +107,7 @@ footer{border-top:1px solid #282828;margin-top:30px;padding-top:14px;display:fle
   }
 
   
-  .app-shell{display:block}.sidebar{height:auto;min-height:0;position:relative;padding:14px 16px;border-right:0;border-bottom:1px solid var(--line)}.brand{margin:0 0 13px}.club-card{margin:0 0 10px}.side-nav{display:flex}.nav-item{flex:1;justify-content:center;padding:9px 6px}.sidebar-bottom{display:none}.main{padding:23px 14px}.topbar{align-items:flex-start}.refresh-btn{padding:10px;font-size:0}.refresh-btn span{font-size:18px;margin:0}.summary-grid{gap:7px}.summary-card{padding:12px 10px;min-height:95px}.summary-label{font-size:7px;letter-spacing:.8px}.summary-card strong{font-size:21px}.summary-card small{font-size:9px}.toolbar{align-items:stretch;flex-direction:column}.filters{display:grid;grid-template-columns:1fr 1fr}.filters select{min-width:0;width:100%}.calendar-panel,.day-panel{padding:13px}.calendar-day{min-height:58px;padding:6px}.day-match-label{font-size:8px}.weekdays span{font-size:8px}.calendar-legend{font-size:8px}.list-match{grid-template-columns:65px 1fr 65px;gap:8px;padding:12px 10px}.list-comp{display:none}.list-teams{font-size:10px}.list-score{font-size:12px}footer{font-size:8px;flex-direction:column}}
+  .app-shell{display:block}.sidebar{height:auto;min-height:0;position:relative;padding:14px 16px;border-right:0;border-bottom:1px solid var(--line)}.brand{margin:0 0 13px}.club-card{margin:0 0 10px}.side-nav{display:flex}.nav-item{flex:1;justify-content:center;padding:9px 6px}.sidebar-bottom{display:none}.main{padding:23px 14px}.topbar{align-items:flex-start}.summary-grid{gap:7px}.summary-card{padding:12px 10px;min-height:95px}.summary-label{font-size:7px;letter-spacing:.8px}.summary-card strong{font-size:21px}.summary-card small{font-size:9px}.toolbar{align-items:stretch;flex-direction:column}.filters{display:grid;grid-template-columns:1fr 1fr}.filters select{min-width:0;width:100%}.calendar-panel,.day-panel{padding:13px}.calendar-day{min-height:58px;padding:6px}.day-match-label{font-size:8px}.weekdays span{font-size:8px}.calendar-legend{font-size:8px}.list-match{grid-template-columns:65px 1fr 65px;gap:8px;padding:12px 10px}.list-comp{display:none}.list-teams{font-size:10px}.list-score{font-size:12px}.footer{flex-direction:column;align-items:flex-start}}
 /* Resultado */
 .day-match.result-win,.list-match.result-win{border-left:4px solid #22c55e}
 .day-match.result-draw,.list-match.result-draw{border-left:4px solid #eab308}
@@ -132,11 +126,16 @@ footer{border-top:1px solid #282828;margin-top:30px;padding-top:14px;display:fle
   align-items: center;
   flex-wrap: wrap;
   gap: 15px;
-  padding: 20px 40px;
-  color: #6c757d;
-  
-  font-family: sans-serif;
-  font-size: 0.9rem;
+  padding: 20px 0;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  margin-top: 32px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+}
+
+.footer p {
+  margin: 0;
 }
 
 .footer nav {
@@ -145,12 +144,12 @@ footer{border-top:1px solid #282828;margin-top:30px;padding-top:14px;display:fle
 }
 
 .footer a {
-  color: #6c757d;
+  color: var(--muted);
   text-decoration: none;
 }
 
 .footer a:hover {
-  color: #212529;
+  color: var(--text);
 }
 .club-image {
   width: 100%;
@@ -159,7 +158,6 @@ footer{border-top:1px solid #282828;margin-top:30px;padding-top:14px;display:fle
   margin-top: 5rem;
 }
 .hidden{display:none!important}
-.refresh-btn{display:none!important}
 /* ===== Alternador de tema ===== */
 :root{color-scheme:dark}
 html[data-theme="light"]{color-scheme:light}
@@ -170,14 +168,15 @@ html[data-theme="light"]{color-scheme:light}
 
 /* ===== Aproveitamento por competição ===== */
 .perf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:18px}
-.perf-card{background:var(--panel);border:1px solid;border-radius:12px;padding:18px;display:grid;gap:12px}
+.perf-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px}
 
+.perf-card.perf-total{border-color:rgba(215,25,32,.4)}
 .perf-card header{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .perf-card h3{margin:0;font:700 15px Manrope}
 .perf-pct{font:800 24px Manrope;color:var(--text)}
 .perf-bar{height:8px;border-radius:99px;background:rgba(128,128,128,.22);overflow:hidden}
 .perf-bar i{display:block;height:100%;border-radius:99px}
-.perf-bar .tier-high{background:#22c55e}.perf-bar .tier-mid{background:#eab308}.perf-bar .tier-low{background:#18b948}
+.perf-bar .tier-high{background:#22c55e}.perf-bar .tier-mid{background:#eab308}.perf-bar .tier-low{background:#ef4444}
 .perf-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px;margin:0}
 .perf-stats div{text-align:center}
 .perf-stats dt{font-size:9px;letter-spacing:1px;color:var(--muted);font-weight:800}
@@ -238,3 +237,27 @@ html[data-theme="light"] .day-match.result-win,html[data-theme="light"] .list-ma
 html[data-theme="light"] .day-match.result-draw,html[data-theme="light"] .list-match.result-draw{border-left:4px solid #eab308!important}
 html[data-theme="light"] .day-match.result-loss,html[data-theme="light"] .list-match.result-loss{border-left:4px solid #ef4444!important}
 html[data-theme="light"] .day-match.status-scheduled,html[data-theme="light"] .list-match.status-scheduled{border-left:4px solid #9a9da1!important}
+/* ===== Próximo jogo ===== */
+.next-match{position:relative;overflow:hidden;clip-path:inset(0 round 12px);display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,32%);align-items:stretch;background:#000;color:#fff;border-radius:12px;margin-bottom:14px;min-height:150px}
+.next-match-body{padding:24px 26px;display:flex;flex-direction:column;justify-content:center;gap:8px;position:relative;z-index:1}
+.next-match-label{font:700 13px "DM Sans";color:#bdbdbd;margin:0}
+.next-match-teams{font:800 clamp(26px,3.4vw,44px)/1.05 Manrope;letter-spacing:-1.2px;margin:0;overflow-wrap:anywhere}
+.next-match-teams.is-message{font-size:clamp(20px,2.2vw,26px);letter-spacing:-.5px}
+.next-match-meta{font-size:13px;color:#d6d6d6;margin:0}
+.next-match-meta:empty{display:none}
+.next-match-stripes{background:repeating-linear-gradient(90deg,#fff 0 18px,#000 18px 36px);transform:skew(-5deg);margin:-20px -40px -20px 0;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%)}
+html[data-theme="light"] .next-match{background:#000}
+
+/* ===== Foco pelo teclado ===== */
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.nav-item:focus-visible,.view-btn:focus-visible,.month-actions button:focus-visible,.theme-btn:focus-visible{outline-offset:1px}
+.filters select:focus-visible{outline-offset:1px;border-color:var(--text)}
+.calendar-day:focus-visible,.clickable:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.next-match :focus-visible{outline-color:#fff}
+
+@media (max-width:720px){
+  .next-match{grid-template-columns:1fr;min-height:0}
+  .next-match-stripes{order:-1;height:14px;margin:0 -10px;transform:none;-webkit-mask-image:none;mask-image:none;background:repeating-linear-gradient(90deg,#fff 0 14px,#000 14px 28px)}
+  .next-match-body{padding:18px 18px 20px}
+}

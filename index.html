@@ -21,7 +21,7 @@
         <span><strong>GALO DAY<span class="brand-dot">.</span></strong><small>CALENDÁRIO DE JOGOS</small></span>
       </a>
       <div class="club-card">
-        <div class="club-crest" id="clubCrest">CAM</div>
+        <div class="club-crest" id="clubCrest"><img src="escudo.png" alt="Escudo do Atlético-MG"></div>
         <div><strong>Atlético Mineiro</strong><small>O calendário do Galo</small></div>
       </div>
       <nav class="side-nav">
@@ -31,7 +31,7 @@
     <button class="nav-item" data-view="performance"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M288 192C288 139 245 96 192 96C139 96 96 139 96 192C96 245 139 288 192 288C245 288 288 245 288 192zM544 448C544 395 501 352 448 352C395 352 352 395 352 448C352 501 395 544 448 544C501 544 544 501 544 448zM534.6 150.6C547.1 138.1 547.1 117.8 534.6 105.3C522.1 92.8 501.8 92.8 489.3 105.3L105.3 489.3C92.8 501.8 92.8 522.1 105.3 534.6C117.8 547.1 138.1 547.1 150.6 534.6L534.6 150.6z"/></svg></span> Aproveitamento</button>
   </nav>
       <div class="sidebar-bottom">
-        <span class="live-dot"></span>
+        <span class="live-dot is-loading" id="connectionDot"></span>
         <span id="connectionText">Aguardando conexão</span>
       </div>
     </aside>
@@ -44,24 +44,26 @@
           <p class="subtitle">Todos os compromissos em um só lugar.</p>
         </div>
       <button class="theme-btn" id="themeBtn" type="button" aria-label="Alternar tema"><span>☾</span></button>
-      <button class="refresh-btn" id="refreshBtn"><span>↻</span>Atualizar Jogos</button>
       </header>
 
+      <section class="next-match" aria-labelledby="nextMatchLabel">
+        <div class="next-match-body">
+          <h2 class="next-match-label" id="nextMatchLabel">Próximo jogo</h2>
+          <p class="next-match-teams" id="nextMatchTeams">Carregando jogos…</p>
+          <p class="next-match-meta" id="nextMatchMeta"></p>
+        </div>
+        <div class="next-match-stripes" aria-hidden="true"></div>
+      </section>
       <section class="summary-grid">
         <article class="summary-card">
           <span class="summary-label">PARTIDAS ENCONTRADAS</span>
           <strong id="totalMatches">—</strong>
-          <small>Na faixa de datas consultada</small>
-        </article>
-        <article class="summary-card">
-          <span class="summary-label">PRÓXIMO JOGO</span>
-          <strong id="nextMatchDate">—</strong>
-          <small id="nextMatchOpponent">Aguardando calendário</small>
+          <small id="totalMatchesNote">Na faixa de datas consultada</small>
         </article>
         <article class="summary-card">
           <span class="summary-label">CAMPEONATOS</span>
           <strong id="competitionCount">—</strong>
-          <small>Competições identificadas</small>
+          <small id="competitionNote">Competições identificadas</small>
         </article>
       </section>
 
@@ -92,7 +94,6 @@
         <div class="calendar-panel">
           <div class="calendar-heading">
             <div>
-              <p class="eyebrow">VISÃO MENSAL</p>
               <h2 id="monthTitle">—</h2>
             </div>
             <div class="month-actions">
@@ -116,7 +117,7 @@
 
       <section id="listView" class="content-view hidden">
         <div class="list-heading">
-          <div><p class="eyebrow">ORDEM CRONOLÓGICA</p><h2>Todos os jogos</h2></div>
+          <div><h2>Todos os jogos</h2></div>
           <span id="listCount" class="count-pill">0 partidas</span>
         </div>
         <div id="matchesList" class="matches-list"></div>
@@ -125,8 +126,7 @@
       <section id="standingsView" class="content-view hidden">
         <div class="standings-heading">
           <div>
-            <p class="eyebrow">BRASILEIRÃO SÉRIE A</p>
-            <h2>Classificação dos clubes</h2>
+            <h2>Classificação do Brasileirão Série A</h2>
           </div>
         </div>
         <div class="standings-panel">
@@ -146,7 +146,6 @@
       <section id="performanceView" class="content-view hidden">
         <div class="standings-heading">
           <div>
-            <p class="eyebrow">DESEMPENHO DO GALO</p>
             <h2>Aproveitamento por competição</h2>
             <p class="subtitle">Pontos conquistados ÷ pontos possíveis (3 por jogo), só com partidas finalizadas.</p>
           </div>
