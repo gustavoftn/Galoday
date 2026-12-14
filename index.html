@@ -27,9 +27,9 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <script src="theme.js"></script>
+  <script src="/theme.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+
 </head>
 <body>
   <div class="app-shell">
@@ -48,6 +48,7 @@
     <button class="nav-item" data-view="standings"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M208.3 64L432.3 64C458.8 64 480.4 85.8 479.4 112.2C479.2 117.5 479 122.8 478.7 128L528.3 128C554.4 128 577.4 149.6 575.4 177.8C567.9 281.5 514.9 338.5 457.4 368.3C441.6 376.5 425.5 382.6 410.2 387.1C390 415.7 369 430.8 352.3 438.9L352.3 512L416.3 512C434 512 448.3 526.3 448.3 544C448.3 561.7 434 576 416.3 576L224.3 576C206.6 576 192.3 561.7 192.3 544C192.3 526.3 206.6 512 224.3 512L288.3 512L288.3 438.9C272.3 431.2 252.4 416.9 233 390.6C214.6 385.8 194.6 378.5 175.1 367.5C121 337.2 72.2 280.1 65.2 177.6C63.3 149.5 86.2 127.9 112.3 127.9L161.9 127.9C161.6 122.7 161.4 117.5 161.2 112.1C160.2 85.6 181.8 63.9 208.3 63.9zM165.5 176L113.1 176C119.3 260.7 158.2 303.1 198.3 325.6C183.9 288.3 172 239.6 165.5 176zM444 320.8C484.5 297 521.1 254.7 527.3 176L475 176C468.8 236.9 457.6 284.2 444 320.8z"/></svg></span> Classificação</button>
     <button class="nav-item" data-view="performance"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M288 192C288 139 245 96 192 96C139 96 96 139 96 192C96 245 139 288 192 288C245 288 288 245 288 192zM544 448C544 395 501 352 448 352C395 352 352 395 352 448C352 501 395 544 448 544C501 544 544 501 544 448zM534.6 150.6C547.1 138.1 547.1 117.8 534.6 105.3C522.1 92.8 501.8 92.8 489.3 105.3L105.3 489.3C92.8 501.8 92.8 522.1 105.3 534.6C117.8 547.1 138.1 547.1 150.6 534.6L534.6 150.6z"/></svg></span> Aproveitamento</button>
   </nav>
+      <div id="lg-nav"></div>
       <div class="sidebar-bottom">
         <span class="live-dot is-loading" id="connectionDot"></span>
         <span id="connectionText">Aguardando conexão</span>
@@ -60,7 +61,7 @@
           <h1>Agenda do <span>Galo</span></h1>
           <p class="subtitle">Jogos, resultados e tabela do Atlético, no horário de Brasília.</p>
         </div>
-      <button class="theme-btn" id="themeBtn" type="button" aria-label="Alternar tema"><span>☾</span></button>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Alternar tema"><span>☾</span></button><div id="lg-theme"></div>
       </header>
 
       <section class="next-match" aria-labelledby="nextMatchLabel">
@@ -71,10 +72,10 @@
           <p class="next-match-when" id="nextMatchWhen"></p>
           <div class="next-match-actions">
             <button class="ics-btn hidden" id="icsBtn" type="button">Adicionar jogos à agenda</button>
-            <p class="last-match hidden" id="lastMatch"></p>
+            <p class="last-match hidden" id="lastMatch"></p><div id="lg-ics"></div>
           </div>
         </div>
-        <div class="next-match-stripes" aria-hidden="true"></div>
+        <div class="next-match-stripes" aria-hidden="true"></div><div id="lg-hero-card"></div>
       </section>
       <section class="summary-grid">
         <article class="summary-card">
@@ -91,7 +92,7 @@
 
       <div id="notice" class="notice hidden" role="status"></div>
 
-      <section class="toolbar">
+      <section class="toolbar"><div id="lg-filters"></div>
         
         <div class="filters">
           <label>
@@ -118,7 +119,7 @@
             <div>
               <h2 id="monthTitle">—</h2>
             </div>
-            <div class="month-actions">
+            <div id="lg-month"></div><div class="month-actions">
               <button id="prevMonth" aria-label="Mês anterior">‹</button>
               <button id="todayBtn">Hoje</button>
               <button id="nextMonth" aria-label="Próximo mês">›</button>
@@ -185,6 +186,8 @@
     
   </div>
   
-  <script src="script.js"></script>
+  <script src="/script.js"></script>
+  <div id="lg-tabbar"></div>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

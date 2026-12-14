@@ -43,3 +43,13 @@ python3 -m http.server 8000
 ## Design
 
 As regras de visual e de texto do site (cores, fontes, cores de resultado, tom em português) estão em `.claude/skills/frontend-design/SKILL.md`. O Claude Code usa esse guia ao mexer no visual; vale também como referência para quem for editar à mão.
+
+## Branch de teste: Liquid Glass
+
+Nesta branch (`teste-liquid-glass`) os controles do site usam os componentes de vidro do [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (licença MIT, em `src/components/liquid-glass/`). Como o kit é feito em React, o site passa a ter um passo de build com Vite:
+
+- os arquivos do site foram para `public/` e continuam iguais;
+- `src/main.tsx` coloca os controles de vidro por cima dos originais, que ficam escondidos e continuam fazendo o trabalho;
+- `src/glass.css` carrega o `style.css` do site e o Tailwind do kit.
+
+Para rodar localmente: `npm install` e depois `npm run dev`. A Vercel detecta o Vite e roda `npm run build` sozinha.

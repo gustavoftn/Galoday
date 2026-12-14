@@ -1,0 +1,32 @@
+/* O CSS do site entra numa camada abaixo das classes do kit, para não sobrescrever tamanhos e cores dos componentes. */
+@layer site, theme, base, utilities;
+@import '../public/style.css' layer(site);
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* Os controles originais continuam na página (o script.js usa eles), só escondidos. */
+.side-nav, #themeBtn, .next-match-when, #icsBtn, .filters, .month-actions { display: none !important; }
+.topbar { align-items: center; }
+#lg-nav { margin-top: 18px; }
+#lg-nav [role='radiogroup'] { width: 100%; }
+#lg-hero-card { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); z-index: 2; }
+#lg-ics { margin-top: 4px; }
+#lg-filters { display: flex; gap: 12px; flex-wrap: wrap; }
+#lg-tabbar { display: none; }
+@media (max-width: 720px) {
+  #lg-nav { display: none; }
+  #lg-tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); justify-content: center; z-index: 50; }
+  #lg-hero-card { display: none; }
+  .next-match-when { display: block !important; }
+  #lg-filters > * { width: 100% !important; }
+  .main { padding-bottom: 110px; }
+}
+
+/* O site não usa o reset do Tailwind; os componentes do kit contam com ele. Só para eles: */
+@layer base {
+  :where(#lg-nav, #lg-tabbar, #lg-theme, #lg-ics, #lg-filters, #lg-month, #lg-hero-card, [data-glass-host], [data-glass-popup], [role=listbox]) :where(*, ::before, ::after) { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }
+  :where(#lg-nav, #lg-tabbar, #lg-theme, #lg-ics, #lg-filters, #lg-month, [data-glass-host], [role=listbox]) :where(button) { background: transparent; color: inherit; font: inherit; }
+}
+.app-shell, .main, #lg-filters { overflow-x: clip; overflow-clip-margin: 0; } 
+#lg-filters > * { position: relative; } #lg-filters textarea { left: 0; top: 0; }
