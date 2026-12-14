@@ -61,7 +61,7 @@ Besides the table above, `style.css` defines `--panel-3` (calendar days, inner r
 - Brand mark: a "G" in Manrope 800 inside a 2px outlined rounded square, `transform: skew(-5deg)`. The slight forward lean is the brand's only gesture of motion; you may reuse that skew for one emphatic element per screen, not more.
 - Team crests sit in circles. `escudo.png` is the Atlético crest; use it as an image, never redraw or recolor it.
 - The black next-match block with the skewed alvinegro stripes at the top of the page is the site's one memorable element. Don't create a second one; new views use plain panels.
-- Page background: a soft floodlight glow from the top of the page (a radial gradient on `body` in `style.css`); in the light theme the page base is `#ebe8e5` so the glow and the white panels stand out. Never put drawings, lines or patterns behind text: an earlier football-pitch background was removed because it hurt readability.
+- Page background: wide vertical bands, 140px each, at 2–2.5% contrast, like the mowing stripes of a pitch (a `repeating-linear-gradient` on `body` in `style.css`); in the light theme the page base is `#ebe8e5` so the white panels stand out. Keep the bands wide and nearly invisible. Never put drawings, thin lines or detailed patterns behind text: an earlier pitch-line background was removed because it hurt readability.
 - Layout: sticky 240px sidebar + main column (max 1600px, padding 38px 46px). Below 720px the sidebar becomes a top block and the four views become a tab bar fixed to the bottom of the screen (icon above label), respecting the iPhone safe area. Every new view must work at 360px wide.
 - Icons: the nav uses inline SVGs from a 640×640 viewBox, filled with `currentColor`. Follow that; don't add an icon library.
 
