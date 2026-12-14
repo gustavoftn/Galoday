@@ -316,7 +316,7 @@ h1,h2,h3{text-wrap:balance}
 /* ===== Fundo: faixas largas e quase invisíveis, como a grama cortada de um campo ===== */
 body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 140px,transparent 140px 280px)}
 html[data-theme="light"]{--bg:#ebe8e5}
-html[data-theme="light"] body{background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.025) 0 140px,transparent 140px 280px)}
+html[data-theme="light"] body{background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.055) 0 140px,transparent 140px 280px)}
 
 /* ===== Celular: abas fixas no rodapé, como num app ===== */
 @media (max-width:720px){
