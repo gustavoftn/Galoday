@@ -30,7 +30,7 @@ Always use the CSS custom properties from `style.css`; never hard-code a new gre
 | `--red-dark` | `#8f1117` | pressed state |
 | `--green` | `#31b36b` | connection / "live" dot only |
 
-The club is alvinegro: **black and white carry the identity**, red is the Galo Day accent. Spend red sparingly and on meaning, not decoration: the brand dot in "GALO DAY.", "Galo" in the h1, hover border on controls, the primary action. If a screen has red in more than two or three places, take some out. Calendar days with a match show the opponent crest (or a 3-letter abbreviation) plus the score or time, with a 3px bottom bar in the result color (grey `--muted` for upcoming); today is a white filled circle on the day number. No red dots. The active nav state is bold text with a 2px white underline, not red.
+The club is alvinegro: **black and white carry the identity**, red is the Galo Day accent. Spend red sparingly and on meaning, not decoration: the brand dot in "GALO DAY.", hover border on controls, the primary action. If a screen has red in more than two or three places, take some out. Calendar days with a match show the opponent crest (or a 3-letter abbreviation) plus the score or time, with a 3px bottom bar in the result color (grey `--muted` for upcoming); today is a white filled circle on the day number. No red dots. The active nav state is bold text with a 2px white underline, not red.
 
 ### Match-result colors (semantic, never decorative)
 
@@ -58,7 +58,7 @@ Besides the table above, `style.css` defines `--panel-3` (calendar days, inner r
 
 - Radii: 12px for panels and cards, 9–10px for nav items and match rows, 7–8px for buttons, inputs and calendar days, 999px for pills and badges, 50% for crests and dots. Pick from this scale by hierarchy; don't invent new values.
 - Borders do the structural work: 1px `--line`. Shadows are rare (the red primary button glow `0 7px 18px #d719202b` is the only notable one).
-- Brand mark: a "G" in Manrope 800 inside a 2px outlined rounded square, `transform: skew(-5deg)`. The slight forward lean is the brand's only gesture of motion; you may reuse that skew for one emphatic element per screen, not more.
+- Brand mark: a "G" in Manrope 800 inside a 2px outlined rounded square, `transform: skew(-5deg)`. The slight forward lean is the brand's only gesture of motion; you may reuse that skew for one emphatic element per screen, not more. On the main page that element is "Galo" in the h1: black text in a white block with the same skew and 8px radius (red there was rejected in December 2026).
 - Team crests sit in circles. `escudo.png` is the Atlético crest; use it as an image, never redraw or recolor it.
 - The next match is shown as an all-black ticket at the top of the page: the match on the left, a stub with date, time, venue and a white striped barcode on the right (below on mobile), split by a dashed perforation with half-circle notches. No white stub: an earlier version with a white stub was rejected. It is the site's one memorable element. Don't create a second one; new views use plain panels.
 - Page background: wide vertical bands, 140px each, at about 2% contrast, like the mowing stripes of a pitch (a `repeating-linear-gradient` on `body` in `style.css`). Keep the bands wide and nearly invisible. Never put drawings, thin lines or detailed patterns behind text: an earlier pitch-line background was removed because it hurt readability.
