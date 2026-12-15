@@ -64,7 +64,7 @@ Besides the table above, `style.css` defines `--panel-3` (calendar days, inner r
 - Page background: wide vertical bands, 140px each, at about 2% contrast, like the mowing stripes of a pitch (a `repeating-linear-gradient` on `body` in `style.css`). Keep the bands wide and nearly invisible. Never put drawings, thin lines or detailed patterns behind text: an earlier pitch-line background was removed because it hurt readability.
 - Layout: a sticky top bar (brand, the four view tabs, connection status) over the main column (max 1600px, padding 38px 46px). The connection status shows only while loading or on error. At 900px and below the four views become a tab bar fixed to the bottom of the screen (icon above label), respecting the iPhone safe area. Every new view must work at 360px wide.
 - Standings: zones (Libertadores, Pré-Libertadores, Sul-Americana, Rebaixamento) are marked by a 3px bar beside the position, in white and grey styles explained by a legend, never in red or result colors. Atlético's row is highlighted in neutral grey, not red. The zone ranges live in `ZONAS` in `script.js`; check them every season.
-- Icons: the nav uses inline SVGs from a 640×640 viewBox, filled with `currentColor`. Follow that; don't add an icon library.
+- Icons: the nav uses solid inline SVGs on a 24×24 viewBox, filled with `currentColor` (simple blocks: calendar, stacked rows, bars of decreasing length, pie). Chosen in December 2026. Follow that style; don't add an icon library.
 
 ## Writing (pt-BR)
 
