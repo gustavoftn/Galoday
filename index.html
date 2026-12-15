@@ -65,7 +65,9 @@
           <p class="next-match-meta" id="nextMatchMeta"></p>
           <p class="next-match-when" id="nextMatchWhen"></p>
           <div class="next-match-actions">
-            <button class="ics-btn hidden" id="icsBtn" type="button">Adicionar jogos à agenda</button>
+            <a class="ics-btn hidden" id="icsSub" href="/api/agenda">Assinar agenda dos jogos</a>
+            <button class="ticket-link hidden" id="icsBtn" type="button">ou baixar o arquivo</button>
+            <button class="ticket-link hidden" id="seasonBtn" type="button">Ver o aproveitamento do ano</button>
             <p class="last-match hidden" id="lastMatch"></p>
           </div>
         </div>
@@ -84,20 +86,20 @@
       </section>
       <section class="summary-grid">
         <article class="summary-card">
-          <span class="summary-label">PARTIDAS ENCONTRADAS</span>
-          <strong id="totalMatches">—</strong>
-          <small id="totalMatchesNote">Na faixa de datas consultada</small>
+          <span class="summary-label">ÚLTIMOS 5 JOGOS</span>
+          <ol class="perf-dots summary-dots" id="formDots" aria-label="Do mais antigo ao mais recente"></ol>
+          <small id="formNote">Carregando…</small>
         </article>
         <article class="summary-card">
-          <span class="summary-label">CAMPEONATOS</span>
-          <strong id="competitionCount">—</strong>
-          <small id="competitionNote">Competições identificadas</small>
+          <span class="summary-label">BRASILEIRÃO</span>
+          <strong id="tablePos">—</strong>
+          <small id="tableNote">Posição na tabela</small>
         </article>
       </section>
 
-      <section class="toolbar">
-        
-        <div class="filters">
+      <section class="toolbar" id="toolbar">
+        <button class="filters-toggle" id="filtersToggle" type="button" aria-expanded="false" aria-controls="filters">Filtros</button>
+        <div class="filters" id="filters">
           <label>
             <span>COMPETIÇÃO</span>
             <select id="competitionFilter"><option value="all">Todas as competições</option></select>

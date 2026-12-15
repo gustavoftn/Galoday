@@ -107,9 +107,10 @@ function lerGols(score) {
 
 const logo = (t) => t?.logo || t?.logos?.[0]?.href || null;
 
+// trim: a ESPN às vezes manda nomes com espaço sobrando (ex.: "Boca ")
 const time = (c) => ({
-  name: c?.team?.displayName,
-  shortName: c?.team?.shortDisplayName || c?.team?.displayName,
+  name: c?.team?.displayName?.trim(),
+  shortName: (c?.team?.shortDisplayName || c?.team?.displayName)?.trim(),
   crest: logo(c?.team),
 });
 
