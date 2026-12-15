@@ -919,42 +919,44 @@ $("#statusFilter").addEventListener("change",e=>{state.status=e.target.value;ren
 loadMatches();
 
 // ---------- Animação de entrada (sem som) ----------
-// Mesma linguagem do bloco "Próximo jogo": fundo preto, listras alvinegras inclinadas e o logo.
+// Novo visual: um ingresso preto (como o do próximo jogo) aparece sobre as faixas do gramado,
+// o código de barras é impresso e o canhoto é destacado na catraca, liberando a entrada.
 (function intro(){
   // Mostra uma vez por sessão
   if(sessionStorage.getItem("intro_visto")) return;
   // Quem desativou animações no sistema vai direto para o calendário
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   sessionStorage.setItem("intro_visto", "1");
-
   const el = document.createElement("div");
   el.id = "intro";
   el.setAttribute("aria-hidden", "true");
+
   el.innerHTML = `
-    <div class="intro-body">
-      <div class="intro-brand">
-        <div class="intro-mark">G</div>
-        <div class="intro-name">${"GALO DAY".split("").map((l, i) =>
-          l === " " ? `<span class="intro-space"></span>` : `<span style="animation-delay:${0.5 + i * 0.06}s">${l}</span>`).join("")}<i>.</i></div>
+    <div class="ing">
+      <div class="ing-main">
+        <span class="brand-mark">G</span>
+        <div>
+          <strong class="ing-nome">${"GALO DAY".split("").map((l, i) =>
+    l === " " ? `<span class="intro-espaco"> </span>` : `<span class="intro-letra" style="animation-delay:${0.55 + i * 0.05}s">${l}</span>`).join("")}<span class="brand-dot ing-ponto">.</span></strong>
+          <small>CALENDÁRIO DE JOGOS</small>
+        </div>
       </div>
-      <p class="intro-sub">Calendário de jogos do Atlético-MG</p>
-    </div>
-    <div class="intro-stripes"></div>`;
+      <div class="ing-stub">
+        <small>ENTRADA</small>
+        <div class="ing-barras"></div>
+      </div>
+    </div>`;
+
   document.body.appendChild(el);
   document.body.style.overflow = "hidden";
-
   let fechado = false;
   function fechar(){
     if(fechado) return;
     fechado = true;
     el.classList.add("sair");
-    setTimeout(() => {
-      el.remove();
-      document.body.style.overflow = "";
-    }, 700);
+    setTimeout(() => { el.remove(); document.body.style.overflow = ""; }, 900);
   }
-
-  setTimeout(fechar, 2600);             // fecha sozinha
+  setTimeout(fechar, 2300);             // fecha sozinha
   el.addEventListener("click", fechar); // ou ao clicar
   document.addEventListener("keydown", e => { if(e.key === "Escape") fechar(); });
 })();
