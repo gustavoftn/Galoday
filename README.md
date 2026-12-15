@@ -1,6 +1,6 @@
 # Galo Day
 
-Calendário de jogos do Atlético-MG: próximos jogos, resultados, classificação do Brasileirão e aproveitamento por competição, sempre no horário de Brasília.
+Calendário de jogos do Atlético-MG: próximos jogos, resultados, classificação do Brasileirão com simulador da rodada e aproveitamento por competição, sempre no horário de Brasília.
 
 Site: https://galoday.vercel.app
 
@@ -11,17 +11,16 @@ Site: https://galoday.vercel.app
 | Arquivo | O que faz |
 |---|---|
 | `index.html` | Estrutura da página e tags de compartilhamento |
-| `style.css` | Todo o visual, com as cores do tema em variáveis CSS (escuro e claro) |
-| `script.js` | Busca os dados, desenha o calendário, a lista, a classificação, o aproveitamento e a janela de detalhes; gera o arquivo de agenda (.ics) |
-| `theme.js` | Alterna entre tema escuro e claro e guarda a escolha |
-| `api/football.js` | Busca na ESPN os jogos do Galo (Brasileirão, Copa do Brasil, Libertadores e Sul-Americana) e a classificação |
+| `style.css` | Todo o visual, com as cores em variáveis CSS (o site é só no tema escuro) |
+| `script.js` | Busca os dados, desenha o calendário, a lista, a classificação (com o simulador da rodada), o aproveitamento e a janela de detalhes; gera o arquivo de agenda (.ics) |
+| `api/football.js` | Busca na ESPN os jogos do Galo (Brasileirão, Copa do Brasil, Libertadores e Sul-Americana), a classificação e a rodada atual do Brasileirão |
 | `api/jogo.js` | Busca na ESPN os detalhes de um jogo (escalações, transmissão, estádio) |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Permitem instalar o site como app na tela inicial |
 | `og-image.png` | Imagem que aparece ao compartilhar o link |
 
 ## De onde vêm os dados
 
-- **ESPN** (pela função `api/football.js`): calendário, placares e classificação. A resposta fica em cache por 5 minutos, ou 30 segundos quando há jogo em andamento.
+- **ESPN** (pela função `api/football.js`): calendário, placares, classificação e a rodada atual do Brasileirão (todos os jogos, para o simulador). A resposta fica em cache por 5 minutos, ou 30 segundos quando há jogo em andamento.
 - **Supabase**, tabela `jogos_manuais`: jogos cadastrados à mão, para quando a ESPN não tem a partida ou a transmissão. Campos usados: `data`, `horario`, `mandante`, `visitante`, `competicao`, `status`, `gols_mandante`, `gols_visitante`, `estadio`, `transmissao` (canais separados por vírgula).
 
 Quando um jogo existe nas duas fontes no mesmo dia, vale o da ESPN; a transmissão do Supabase é aproveitada se a ESPN não tiver.

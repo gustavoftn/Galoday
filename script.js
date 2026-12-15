@@ -8,7 +8,8 @@ const state = {
   team: null,
   standings: [],
   month: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-  selectedDate: new Date().toISOString().slice(0,10),
+  // Data de hoje em Brasília (toISOString daria a data em UTC, já "amanhã" depois das 21h)
+  selectedDate: new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(new Date()),
   view: "calendar",
   competition: "all",
   status: "all"
@@ -51,21 +52,13 @@ async function api(params) {
   return data;
 }
 
-function showNotice(msg){const n=$("#notice"); if(!n) return; n.textContent=msg; n.classList.remove("hidden"); n.style.display=""}
-function hideNotice(){const n=$("#notice"); if(!n) return; n.classList.add("hidden"); n.style.display="none"}
+// Status no cabeçalho: aparece só enquanto carrega ou quando algo falha
 function setConnection(text, status="loading"){
   const c=$("#connectionText"); if(c) c.textContent=text;
   const d=$("#connectionDot"); if(d) d.className=`live-dot is-${status}`;
+  const box=$("#connection"); if(box){ box.title=text; box.classList.toggle("hidden", status==="ok"); }
 }
 function normalizeName(v){return String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
-
-// ---------- Estilos dos recursos novos (embutidos, não dependem do style.css) ----------
-
-// Aviso de carregamento: só aparece para o admin (logado)
-let noticeText = "";
-function updateNotice(){
-  hideNotice(); // sem login de admin, o aviso técnico fica oculto
-}
 
 // ---------- Resultado (vitória / empate / derrota) ----------
 const isGalo = (t) => /atletico[\s-]*(mg|mineiro)/.test(normalizeName(t?.name || t?.shortName));
@@ -138,7 +131,7 @@ function matchIdentity(m){
 }
 
 async function loadMatches({ silent = false } = {}){
-  if(!silent){ hideNotice(); setConnection("Carregando partidas…", "loading"); }
+  if(!silent){ setConnection("Carregando partidas…", "loading"); }
   const errors = [];
   let apiMatches = [];
   let manualMatches = [];
@@ -150,9 +143,8 @@ async function loadMatches({ silent = false } = {}){
 
     state.team = { name: "Clube Atlético Mineiro", shortName: "Atlético-MG" };
     state.standings = Array.isArray(data.standings) ? data.standings : [];
+    state.rodada = Array.isArray(data.rodada) ? data.rodada : [];
 
-    const cc = $("#clubCrest");
-    if(cc && data.crest) cc.innerHTML = `<img src="${esc(data.crest)}" alt="Escudo do Atlético-MG">`;
   } catch(e) {
     errors.push(`ESPN: ${e.message}`);
   }
@@ -175,31 +167,14 @@ async function loadMatches({ silent = false } = {}){
 
   state.matches = [...combined.values()].sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
   state.loaded = true;
-  if(!state.userPickedDate){
-    const next = state.matches.find(m => isUpcoming(m));
-    const todayKey = localDateKey(new Date().toISOString());
-    if(next && !state.matches.some(m => matchDate(m) === todayKey)){
-      state.selectedDate = matchDate(next);
-      const [y, mo] = state.selectedDate.split("-").map(Number);
-      state.month = new Date(y, mo - 1, 1);
-    }
-  }
   state.loadFailed = errors.length > 0 && !state.matches.length;
   renderAll();
 
   if(errors.length === 0) setConnection("Dados atualizados", "ok");
   else if(state.matches.length) setConnection("Dados parcialmente carregados", "partial");
   else setConnection("Falha na conexão", "error");
-  const apiCount = apiMatches.length, manualCount = manualMatches.length;
-
-  if(errors.length){
-    noticeText = `${state.matches.length} partidas carregadas (${apiCount} da ESPN e ${manualCount} do Supabase). ${errors.join(" | ")}`;
-  }else if(!state.matches.length){
-    noticeText = "Nenhuma partida encontrada. Recarregue a página em alguns minutos.";
-  }else{
-    noticeText = `Calendário carregado: ${state.matches.length} partidas — ${apiCount} da ESPN e ${manualCount} cadastradas no Supabase.`;
-  }
-  updateNotice();
+  // Detalhe técnico fica só no console, para depuração
+  if(errors.length) console.warn(`Galo Day: ${apiMatches.length} jogos da ESPN, ${manualMatches.length} do Supabase.`, errors);
 }
 
 // ---------- Desenho na tela ----------
@@ -210,27 +185,34 @@ function renderAll(){
   renderSelectedDay();
   renderList();
   renderStandings();
+  renderSimulator();
   renderPerformance();
 }
 
+
 function renderSummary(){
+  // Próximo e último jogo ignoram os filtros; só os contadores abaixo seguem os filtros
   const ms=visibleMatches();
   const now=Date.now();
-  const next=ms.find(m=>isUpcoming(m,now));
-  const last=[...ms].reverse().find(m=>m.status==="FINISHED" && resultOf(m));
+  const next=state.matches.find(m=>isUpcoming(m,now));
+  const last=[...state.matches].reverse().find(m=>m.status==="FINISHED" && resultOf(m));
   const teams=$("#nextMatchTeams"), meta=$("#nextMatchMeta"), when=$("#nextMatchWhen");
   teams.classList.toggle("is-message", !next);
   const label=$("#nextMatchLabel"), liveNow=!!next && isLive(next);
   label.textContent=liveNow?"Ao vivo":"Próximo jogo";
   label.classList.toggle("is-live", liveNow);
   when.textContent="";
+  // Canhoto do ingresso (data, horário e local) só aparece quando há jogo
+  $("#ticket").classList.toggle("has-stub", !!next);
   if(next){
-    const dia=localDate(next.utcDate,{weekday:"short",day:"2-digit",month:"short"}).replace(/\./g,"");
-    const hora=localTime(next.utcDate);
     const live=isLive(next), sc=next.score?.fullTime;
     const placar=live && sc?.home!=null && sc?.away!=null ? `${sc.home} x ${sc.away}` : "x";
     teams.textContent=`${teamName(next.homeTeam)} ${placar} ${teamName(next.awayTeam)}`;
-    meta.textContent=[next.competition?.name, `${dia} · ${hora}`, next.venue].filter(Boolean).join(" · ");
+    meta.textContent=next.competition?.name || "";
+    $("#stubDay").textContent=localDate(next.utcDate,{day:"2-digit",month:"short"}).replace(/\.|de /g,"").trim();
+    $("#stubWeekday").textContent=localDate(next.utcDate,{weekday:"long"});
+    $("#stubTime").textContent=localTime(next.utcDate);
+    $("#stubVenue").textContent=next.venue || "A confirmar";
     const tv=(next.broadcasts||[]).join(", ");
     when.textContent=[countdown(next), tv?`Onde assistir: ${tv}`:""].filter(Boolean).join(" · ");
   }else if(state.loadFailed){
@@ -310,137 +292,330 @@ function renderCompetitionFilter(){
   select.value=[...select.options].some(o=>o.value===old)?old:"all";state.competition=select.value;
 }
 
+// Calendário: sempre abre no mês de hoje; cada dia com jogo mostra o adversário e o placar ou horário
+const keyOf = (d) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
+const sigla = (t) => normalizeName(teamName(t)).replace(/[^a-z]/g,"").slice(0,3).toUpperCase() || "?";
+function crestHtml(t, cls){
+  const src = t?.crest || (isGalo(t) ? "escudo.png" : "");
+  return src
+    ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy">`
+    : `<span class="${cls} is-text" aria-hidden="true">${esc(sigla(t))}</span>`;
+}
+function placarOuHora(m){
+  const s = m.score?.fullTime;
+  return s?.home != null && s?.away != null ? `${s.home} x ${s.away}` : localTime(m.utcDate);
+}
+
 function renderCalendar(){
   const y=state.month.getFullYear(),m=state.month.getMonth();
-  $("#monthTitle").textContent=state.month.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+  const titulo=state.month.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+  $("#monthTitle").textContent=titulo.charAt(0).toUpperCase()+titulo.slice(1);
   const first=new Date(y,m,1), offset=(first.getDay()+6)%7, start=new Date(y,m,1-offset);
-  const ms=visibleMatches(), byDate=new Map();
-  ms.forEach(match=>{const k=matchDate(match);if(!byDate.has(k))byDate.set(k,[]);byDate.get(k).push(match)});
+  const byDate=new Map();
+  visibleMatches().forEach(g=>{const k=matchDate(g);if(!byDate.has(k))byDate.set(k,[]);byDate.get(k).push(g)});
   const today=localDateKey(new Date().toISOString());
-  const label=(g)=>{
-    const full=`${g.competition?.name?g.competition.name+": ":""}${teamName(g.homeTeam)} x ${teamName(g.awayTeam)}`;
-    return `<span class="day-match-label ${colorClass(g)}" title="${esc(full)}">x ${esc(teamName(opponentOf(g)))}</span>`;
-  };
+  const rows = (offset + new Date(y,m+1,0).getDate()) > 35 ? 42 : 35;
   let html="";
-  for(let i=0;i<42;i++){
+  for(let i=0;i<rows;i++){
     const d=new Date(start);d.setDate(start.getDate()+i);
-    const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
-    const games=byDate.get(key)||[];
-    const classes=["calendar-day",d.getMonth()!==m?"outside":"",key===today?"today":"",key===state.selectedDate?"selected":"",games.length?"has-match":""].filter(Boolean).join(" ");
-    html+=`<button class="${classes}" data-date="${key}"><span class="day-number">${d.getDate()}</span>${games.slice(0,2).map(label).join("")}${games.length>2?`<span class="day-match-label">+${games.length-2} jogos</span>`:""}</button>`;
+    const key=keyOf(d), games=byDate.get(key)||[], g=games[0];
+    const classes=["calendar-day",d.getMonth()!==m?"outside":"",key===today?"today":"",key===state.selectedDate?"selected":"",g?"has-match":"",g?colorClass(g):""].filter(Boolean).join(" ");
+    const desc = games.map(x=>`${teamName(x.homeTeam)} x ${teamName(x.awayTeam)}, ${placarOuHora(x)}${resultOf(x)?", "+resultLabel[resultOf(x)]:""}`).join("; ");
+    const label = `${d.toLocaleDateString("pt-BR",{day:"numeric",month:"long"})}${desc?": "+desc:", sem jogo"}`;
+    const jogo = g ? `<span class="cal-game">${crestHtml(opponentOf(g),"cal-crest")}<span class="cal-info"><span class="cal-opp">${esc(teamName(opponentOf(g)))}</span><span class="cal-score">${esc(placarOuHora(g))}</span></span></span>${games.length>1?`<span class="cal-more">+${games.length-1}</span>`:""}` : "";
+    html+=`<button class="${classes}" data-date="${key}" aria-label="${esc(label)}"${key===state.selectedDate?' aria-current="date"':""}><span class="day-number">${d.getDate()}</span>${jogo}</button>`;
   }
   $("#calendarGrid").innerHTML=html;
-  $("#calendarGrid").querySelectorAll("[data-date]").forEach(btn=>btn.addEventListener("click",()=>{state.userPickedDate=true;state.selectedDate=btn.dataset.date;renderCalendar();renderSelectedDay()}));
+  $("#calendarGrid").querySelectorAll("[data-date]").forEach(btn=>btn.addEventListener("click",()=>{state.selectedDate=btn.dataset.date;renderCalendar();renderSelectedDay()}));
 }
 
 function renderSelectedDay(){
   const d=new Date(`${state.selectedDate}T12:00:00`);
-  $("#selectedDateTitle").textContent=d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
+  const t=d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+  $("#selectedDateTitle").textContent=t.charAt(0).toUpperCase()+t.slice(1);
+  const box=$("#selectedDayMatches");
   const matches=visibleMatches().filter(m=>matchDate(m)===state.selectedDate);
-  if(!matches.length){$("#selectedDayMatches").innerHTML='<p class="empty-state">Não há partidas do Atlético-MG nesta data com os filtros selecionados.</p>';return}
-  $("#selectedDayMatches").innerHTML=matches.map(matchCard).join("");
+  if(matches.length){box.innerHTML=matches.map(matchCard).join("");return}
+  const prox=visibleMatches().filter(m=>matchDate(m)>state.selectedDate).sort((a,b)=>new Date(a.utcDate)-new Date(b.utcDate))[0];
+  const ir = prox ? `<button class="day-jump" type="button" data-jump="${esc(matchDate(prox))}"><small>Próximo jogo</small><span>${esc(localDate(prox.utcDate,{day:"numeric",month:"short"}).replace(".",""))} · x ${esc(teamName(opponentOf(prox)))}</span><b aria-hidden="true">→</b></button>` : "";
+  box.innerHTML=`<p class="empty-state">Nenhum jogo do Galo nesta data.</p>${ir}`;
 }
 
 function matchCard(m){
-  const h=m.homeTeam?.shortName||m.homeTeam?.name||"—",a=m.awayTeam?.shortName||m.awayTeam?.name||"—";
-  const score=m.score?.fullTime;
-  const hasScore=score?.home!=null&&score?.away!=null;
-  const r=resultOf(m);
-  return `<article class="day-match clickable ${colorClass(m)}" data-match-id="${esc(m.id)}" tabindex="0" title="Ver detalhes do jogo"><div class="match-comp">${esc(m.competition?.name||"Competição")}</div><div class="match-teams"><span>${esc(h)}</span><span class="versus">${hasScore?`${score.home} × ${score.away}`:"×"}</span><span>${esc(a)}</span></div><div class="match-meta"><span>${localTime(m.utcDate)} · ${esc(statusNames[m.status]||m.status||"—")} ${r?`<span class="result-badge ${r}">${resultLabel[r]}</span>`:""}</span><span>${esc(m.venue||"Estádio a confirmar")}</span></div></article>`;
+  const r=resultOf(m), s=m.score?.fullTime, has=s?.home!=null&&s?.away!=null;
+  const time=(t)=>`<div class="dm-team${isGalo(t)?" is-galo":""}">${crestHtml(t,"dm-crest")}<span>${esc(teamName(t))}</span></div>`;
+  const centro = has ? `<span class="dm-score">${s.home}<i>x</i>${s.away}</span>` : `<span class="dm-score is-time">${esc(localTime(m.utcDate))}</span>`;
+  const mando = isGalo(m.homeTeam) ? "Em casa" : isGalo(m.awayTeam) ? "Fora" : "";
+  const status = r ? `<span class="result-badge ${r}">${resultLabel[r]}</span>` : `<span class="status-tag">${esc(isUpcoming(m)&&!isLive(m)?countdown(m):(statusNames[m.status]||m.status||"—"))}</span>`;
+  const tv=(m.broadcasts||[]).join(", ");
+  return `<article class="day-match clickable ${colorClass(m)}" data-match-id="${esc(m.id)}" tabindex="0" title="Ver detalhes do jogo">
+    <div class="dm-top"><span class="match-comp">${esc(m.competition?.name||"Competição")}</span>${status}</div>
+    <div class="dm-teams">${time(m.homeTeam)}${centro}${time(m.awayTeam)}</div>
+    <div class="dm-meta">${esc([m.venue||"Estádio a confirmar", mando].filter(Boolean).join(" · "))}${!r&&tv?`<br>Onde assistir: ${esc(tv)}`:""}</div>
+  </article>`;
 }
 
-// Lista: só jogos finalizados, do mais recente para o mais antigo
-function renderList(){
-  const matches=state.matches
-    .filter(m=>m.status==="FINISHED" && (state.competition==="all"||m.competition?.code===state.competition))
-    .sort((a,b)=>new Date(b.utcDate)-new Date(a.utcDate));
-  const lc=$("#listCount"); if(lc) lc.textContent=`${matches.length} partidas finalizadas`;
-  const box=$("#matchesList"); if(!box) return;
-  if(!matches.length){box.innerHTML='<p class="empty-state">Nenhuma partida finalizada encontrada.</p>';return}
-  const grouped=new Map();
-  matches.forEach(m=>{const key=matchDate(m);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(m)});
-  let html="";
-  [...grouped.entries()].forEach(([key,items])=>{
-    const d=new Date(`${key}T12:00:00`);
-    html+=`<div class="date-group">${d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}</div>`;
-    items.forEach(m=>{
-      const h=m.homeTeam?.shortName||m.homeTeam?.name||"—",a=m.awayTeam?.shortName||m.awayTeam?.name||"—",s=m.score?.fullTime;
-      const has=s?.home!=null&&s?.away!=null, r=resultOf(m);
-      html+=`<article class="list-match clickable ${colorClass(m)}" data-match-id="${esc(m.id)}" tabindex="0"><div class="list-date">${localTime(m.utcDate)}<small class="status-tag">${esc(statusNames[m.status]||m.status||"—")}</small></div><div class="list-teams">${esc(h)} <span style="color:var(--muted-2)">×</span> ${esc(a)}<small>${esc(m.venue||"Estádio a confirmar")}</small></div><div class="list-comp">${esc(m.competition?.name||"Competição")}</div><div class="list-score">${has?`${s.home} × ${s.away}`:"—"}${r?`<span class="result-badge ${r}">${resultLabel[r]}</span>`:""}</div></article>`;
-    });
-  });
-  box.innerHTML=html;
-}
+// Lista: abas "Resultados" (mais recente primeiro) e "Próximos", agrupadas por mês
+state.listTab = "results";
+const capitalizar = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
-// ---------- Classificação ----------
-// ---------- Aproveitamento por competição ----------
-function renderPerformance(){
-  const box=$("#performanceBody"); if(!box) return;
-  const groups=new Map();
-  const bump=(key,name,r,gf,gc)=>{
-    if(!groups.has(key)) groups.set(key,{name,j:0,v:0,e:0,d:0,gp:0,gc:0});
-    const g=groups.get(key);
-    g.j++; g.gp+=gf; g.gc+=gc;
-    if(r==="win") g.v++; else if(r==="draw") g.e++; else g.d++;
+function listRow(m){
+  const s = m.score?.fullTime, has = s?.home != null && s?.away != null, r = resultOf(m);
+  const dia = localDate(m.utcDate, { day: "2-digit" });
+  const mes = localDate(m.utcDate, { month: "short" }).replace(".", "");
+  const sem = localDate(m.utcDate, { weekday: "short" }).replace(".", "");
+  const time = (t, lado) => {
+    const crest = t?.crest ? `<img src="${esc(t.crest)}" alt="" loading="lazy">` : "";
+    const nome = `<span>${esc(teamName(t))}</span>`;
+    return `<span class="lt ${lado}${isGalo(t) ? " is-galo" : ""}">${lado === "home" ? nome + crest : crest + nome}</span>`;
   };
-  state.matches.forEach(m=>{
-    const r=resultOf(m); if(!r) return;
-    const s=m.score.fullTime, casa=isGalo(m.homeTeam);
-    const gf=casa?s.home:s.away, gc=casa?s.away:s.home;
-    bump("__geral","Geral",r,gf,gc);
-    bump(m.competition?.code||m.competition?.name||"outros",m.competition?.name||"Outros",r,gf,gc);
+  const centro = has ? `${s.home}<i>x</i>${s.away}` : esc(localTime(m.utcDate));
+  const mando = isGalo(m.homeTeam) ? "Em casa" : isGalo(m.awayTeam) ? "Fora" : "";
+  const tv = (m.broadcasts || []).join(", ");
+  const meta = [m.competition?.name, m.venue, mando, !r && tv ? `Onde assistir: ${tv}` : ""].filter(Boolean).join(" · ");
+  const lado = r
+    ? `<span class="result-badge ${r}">${resultLabel[r]}</span>`
+    : `<span class="status-tag">${esc(countdown(m))}</span>`;
+  return `<article class="list-match clickable ${colorClass(m)}" data-match-id="${esc(m.id)}" tabindex="0">
+    <div class="list-date"><strong>${esc(dia)}</strong><small>${esc(mes)} · ${esc(sem)}</small></div>
+    <div class="list-body">
+      <div class="list-score-line">${time(m.homeTeam, "home")}<span class="list-center${has ? "" : " is-time"}">${centro}</span>${time(m.awayTeam, "away")}</div>
+      <div class="list-meta">${esc(meta)}</div>
+    </div>
+    <div class="list-side">${lado}</div>
+  </article>`;
+}
+
+function renderList(){
+  const box = $("#matchesList"); if(!box) return;
+  const compOk = m => state.competition === "all" || m.competition?.code === state.competition;
+  const now = Date.now();
+  const results = state.matches.filter(m => m.status === "FINISHED" && compOk(m))
+    .sort((a, b) => new Date(b.utcDate) - new Date(a.utcDate));
+  const upcoming = state.matches.filter(m => isUpcoming(m, now) && compOk(m));
+  $("#countResults").textContent = results.length;
+  $("#countUpcoming").textContent = upcoming.length;
+  document.querySelectorAll("[data-list-tab]").forEach(b => {
+    const on = b.dataset.listTab === state.listTab;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
   });
-  if(!groups.size){ box.innerHTML='<p class="empty-state">Ainda não há jogos finalizados para calcular o aproveitamento.</p>'; return; }
-  const geral=groups.get("__geral"); groups.delete("__geral");
-  const list=[geral,...[...groups.values()].sort((a,b)=>b.j-a.j||a.name.localeCompare(b.name))];
-  box.innerHTML=list.map((g,i)=>{
-    const pts=g.v*3+g.e, max=g.j*3, pct=max?pts/max*100:0;
-    const tier=pct>=60?"high":pct>=40?"mid":"low";
-    const sg=g.gp-g.gc;
-    return `<article class="perf-card${i===0?" perf-total":""}">
-      <header><h3>${esc(g.name)}</h3><strong class="perf-pct">${pct.toFixed(1).replace(".",",")}%</strong></header>
-      <div class="perf-bar" role="img" aria-label="Aproveitamento de ${pct.toFixed(1)}%"><i class="tier-${tier}" style="width:${pct}%"></i></div>
+
+  const list = state.listTab === "results" ? results : upcoming;
+  if(!list.length){
+    box.innerHTML = `<p class="empty-state">${state.listTab === "results"
+      ? "Nenhum resultado com esse filtro. Mude o filtro de competição."
+      : "Nenhum jogo marcado com esse filtro. Os próximos jogos aparecem aqui assim que forem divulgados."}</p>`;
+    return;
+  }
+
+  const porMes = new Map();
+  list.forEach(m => { const k = matchDate(m).slice(0, 7); if(!porMes.has(k)) porMes.set(k, []); porMes.get(k).push(m); });
+  box.innerHTML = [...porMes.values()].map(itens => {
+    const titulo = capitalizar(localDate(itens[0].utcDate, { month: "long", year: "numeric" }));
+    let resumo = "";
+    if(state.listTab === "results"){
+      const n = { win: 0, draw: 0, loss: 0 };
+      itens.forEach(m => { const r = resultOf(m); if(r) n[r]++; });
+      resumo = `<span class="month-record" aria-label="${n.win} vitórias, ${n.draw} empates, ${n.loss} derrotas">` +
+        `<b class="win${n.win ? "" : " zero"}">${n.win}V</b><b class="draw${n.draw ? "" : " zero"}">${n.draw}E</b><b class="loss${n.loss ? "" : " zero"}">${n.loss}D</b></span>`;
+    }
+    return `<div class="month-group"><h3>${esc(titulo)}</h3>${resumo}</div>${itens.map(listRow).join("")}`;
+  }).join("");
+}
+
+// ---------- Aproveitamento: painel geral (casa/fora, últimos 5) e cards por competição ----------
+function renderPerformance(){
+  const box = $("#performanceBody"); if(!box) return;
+  const novo = (name = "") => ({ name, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 });
+  const soma = (g, r, gf, gc) => { g.j++; g.gp += gf; g.gc += gc; g[r === "win" ? "v" : r === "draw" ? "e" : "d"]++; };
+  const geral = novo("Geral"), casa = novo(), fora = novo(), porComp = new Map();
+  const jogos = state.matches.filter(resultOf); // já em ordem de data
+  jogos.forEach(m => {
+    const r = resultOf(m), s = m.score.fullTime, emCasa = isGalo(m.homeTeam);
+    const gf = emCasa ? s.home : s.away, gc = emCasa ? s.away : s.home;
+    soma(geral, r, gf, gc);
+    soma(emCasa ? casa : fora, r, gf, gc);
+    const k = m.competition?.code || m.competition?.name || "outros";
+    if(!porComp.has(k)) porComp.set(k, novo(m.competition?.name || "Outros"));
+    soma(porComp.get(k), r, gf, gc);
+  });
+  if(!geral.j){ box.innerHTML = '<p class="empty-state">Ainda não há jogos finalizados para calcular o aproveitamento.</p>'; return; }
+
+  const pts = g => g.v * 3 + g.e;
+  const pct = g => g.j ? pts(g) / (g.j * 3) * 100 : 0;
+  const fmt = g => `${pct(g).toFixed(1).replace(".", ",")}%`;
+  const saldo = g => { const n = g.gp - g.gc; return n > 0 ? `+${n}` : String(n); };
+  const local = (titulo, g) => `<div class="perf-place"><span class="perf-label">${titulo}</span>` +
+    (g.j ? `<strong>${fmt(g)}</strong><small>${g.v}V ${g.e}E ${g.d}D em ${g.j} jogos</small>` : `<strong>—</strong><small>Sem jogos</small>`) + `</div>`;
+  const ultimos = jogos.slice(-5).map(m => {
+    const r = resultOf(m), s = m.score.fullTime;
+    const jogo = `${teamName(m.homeTeam)} ${s.home} x ${s.away} ${teamName(m.awayTeam)}`;
+    const dia = localDate(m.utcDate, { day: "2-digit", month: "2-digit" });
+    return `<li class="perf-dot ${r}" title="${esc(`${jogo} · ${dia}`)}"><span aria-hidden="true">${{ win: "V", draw: "E", loss: "D" }[r]}</span><span class="sr-only">${esc(`${resultLabel[r]}: ${jogo}, ${dia}`)}</span></li>`;
+  }).join("");
+
+  const hero = `<article class="perf-hero">
+    <div class="perf-hero-main">
+      <span class="perf-label">Aproveitamento geral</span>
+      <strong>${fmt(geral)}</strong>
+      <small>${pts(geral)} de ${geral.j * 3} pontos em ${geral.j} jogos</small>
+    </div>
+    <div class="perf-hero-split">
+      <div class="perf-stack" role="img" aria-label="${geral.v} vitórias, ${geral.e} empates e ${geral.d} derrotas">
+        <i class="win" style="flex:${geral.v}"></i><i class="draw" style="flex:${geral.e}"></i><i class="loss" style="flex:${geral.d}"></i>
+      </div>
+      <ul class="perf-stack-legend">
+        <li><b class="win">${geral.v}</b> vitórias</li><li><b class="draw">${geral.e}</b> empates</li><li><b class="loss">${geral.d}</b> derrotas</li>
+      </ul>
+      <dl class="perf-stats perf-hero-stats">
+        <div><dt>GM</dt><dd>${geral.gp}</dd></div><div><dt>GC</dt><dd>${geral.gc}</dd></div><div><dt>SG</dt><dd>${saldo(geral)}</dd></div>
+      </dl>
+    </div>
+    <div class="perf-hero-side">
+      ${local("Em casa", casa)}${local("Fora", fora)}
+      <div class="perf-recent"><span class="perf-label">Últimos 5 jogos</span><ol class="perf-dots" aria-label="Do mais antigo ao mais recente">${ultimos}</ol></div>
+    </div>
+  </article>`;
+
+  const cards = [...porComp.values()].sort((a, b) => b.j - a.j || a.name.localeCompare(b.name)).map(g => {
+    const p = pct(g), tier = p >= 60 ? "high" : p >= 40 ? "mid" : "low";
+    return `<article class="perf-card">
+      <header><h3>${esc(g.name)}</h3><strong class="perf-pct">${fmt(g)}</strong></header>
+      <div class="perf-bar" role="img" aria-label="Aproveitamento de ${p.toFixed(1)}%"><i class="tier-${tier}" style="width:${p}%"></i></div>
       <dl class="perf-stats">
         <div><dt>J</dt><dd>${g.j}</dd></div><div><dt>V</dt><dd>${g.v}</dd></div><div><dt>E</dt><dd>${g.e}</dd></div><div><dt>D</dt><dd>${g.d}</dd></div>
-        <div><dt>GM</dt><dd>${g.gp}</dd></div><div><dt>GC</dt><dd>${g.gc}</dd></div><div><dt>SG</dt><dd>${sg>0?"+":""}${sg}</dd></div><div><dt>PTS</dt><dd>${pts}</dd></div>
+        <div><dt>GM</dt><dd>${g.gp}</dd></div><div><dt>GC</dt><dd>${g.gc}</dd></div><div><dt>SG</dt><dd>${saldo(g)}</dd></div><div><dt>PTS</dt><dd>${pts(g)}</dd></div>
       </dl>
-      <small>${pts} de ${max} pontos possíveis</small>
+      <small>${pts(g)} de ${g.j * 3} pontos possíveis</small>
     </article>`;
   }).join("");
+
+  box.innerHTML = `${hero}<h3 class="perf-section-title">Por competição</h3><div class="perf-grid">${cards}</div>`;
+}
+
+// ---------- Classificação e simulador da rodada ----------
+// Zonas do Brasileirão por posição. As vagas podem mudar conforme os campeões
+// da Copa do Brasil e da Libertadores; revise a cada temporada.
+const ZONAS = [
+  { cls: "zona-lib", nome: "Libertadores", de: 1, ate: 4 },
+  { cls: "zona-pre", nome: "Pré-Libertadores", de: 5, ate: 6 },
+  { cls: "zona-sul", nome: "Sul-Americana", de: 7, ate: 12 },
+  { cls: "zona-z4", nome: "Rebaixamento", de: 17, ate: 20 },
+];
+const zonaDe = (pos, total) => total === 20 ? ZONAS.find(z => pos >= z.de && pos <= z.ate) : null;
+
+// Placares digitados no simulador: id do jogo -> [gols do mandante, gols do visitante]
+state.sim = new Map();
+const jogoAberto = (m) => ["SCHEDULED", "TIMED"].includes(m.status);
+
+// Tabela com os placares simulados somados. Desempate: pontos, vitórias, saldo, gols marcados.
+function simulatedTable(){
+  const base = (state.standings || []).map((c, i) => ({ ...c, baseRank: Number(c.rank) || i + 1 }));
+  const porId = new Map(base.map(c => [String(c.id), c]));
+  const soma = (c, gm, gc) => {
+    c.played++; c.goalsFor += gm; c.goalsAgainst += gc; c.goalDifference = c.goalsFor - c.goalsAgainst;
+    if(gm > gc){ c.wins++; c.points += 3; } else if(gm === gc){ c.draws++; c.points++; } else c.losses++;
+  };
+  let ativos = 0;
+  (state.rodada || []).forEach(m => {
+    const g = state.sim.get(m.id);
+    if(!jogoAberto(m) || !g || g[0] == null || g[1] == null) return;
+    const casa = porId.get(String(m.home.id)), fora = porId.get(String(m.away.id));
+    if(!casa || !fora) return;
+    ativos++;
+    soma(casa, g[0], g[1]); soma(fora, g[1], g[0]);
+  });
+  if(ativos) base.sort((a, b) => b.points - a.points || b.wins - a.wins || b.goalDifference - a.goalDifference || b.goalsFor - a.goalsFor || a.baseRank - b.baseRank);
+  else base.sort((a, b) => a.baseRank - b.baseRank);
+  base.forEach((c, i) => { c.pos = i + 1; c.delta = ativos ? c.baseRank - c.pos : 0; });
+  return { list: base, ativos };
 }
 
 function renderStandings(){
   const body = $("#standingsBody");
   if(!body) return;
 
-  const list = state.standings || [];
+  const { list, ativos } = simulatedTable();
+  $("#simTag").classList.toggle("hidden", !ativos);
   if(!list.length){
-    body.innerHTML = `<tr><td colspan="8" class="empty-state" style="text-align:center;padding:24px">A classificação aparece aqui quando a ESPN publicar a tabela.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="11" class="empty-state standings-empty">A classificação aparece aqui quando a ESPN publicar a tabela.</td></tr>`;
+    $("#zoneLegend").innerHTML = "";
     return;
   }
 
-  body.innerHTML = list.map(c => {
+  body.innerHTML = list.map((c, i) => {
     const galo = isGalo({ name: c.name });
-    const crest = c.crest
-      ? `<img src="${esc(c.crest)}" alt="" loading="lazy">`
+    const zona = zonaDe(c.pos, list.length);
+    // Linha mais forte onde uma zona acaba e outra começa
+    const proxima = list[i + 1] ? zonaDe(c.pos + 1, list.length) : zona;
+    const corte = proxima !== zona ? " zone-end" : "";
+    const crest = c.crest ? `<img src="${esc(c.crest)}" alt="" loading="lazy">` : "";
+    const pct = c.played ? Math.round(c.points / (c.played * 3) * 100) : 0;
+    const sg = c.goalDifference > 0 ? `+${c.goalDifference}` : c.goalDifference;
+    const mov = c.delta
+      ? `<span class="rank-move ${c.delta > 0 ? "up" : "down"}" title="${c.delta > 0 ? "Subiu" : "Caiu"} ${Math.abs(c.delta)} na simulação">${c.delta > 0 ? "▲" : "▼"}${Math.abs(c.delta)}</span>`
       : "";
-    return `<tr class="${galo ? "galo" : ""}">
-      <td class="standings-rank">${c.rank ?? "—"}</td>
-      <td>
-        <div class="standings-club">
-          ${crest}
-          <span>${esc(c.shortName || c.name)}</span>
-        </div>
-      </td>
-      <td class="points-cell">${c.points ?? 0}</td>
-      <td>${c.played ?? 0}</td>
-      <td>${c.wins ?? 0}</td>
-      <td>${c.draws ?? 0}</td>
-      <td>${c.losses ?? 0}</td>
-      <td>${c.goalDifference ?? 0}</td>
+    return `<tr class="${zona ? zona.cls : ""}${galo ? " galo" : ""}${corte}">
+      <td class="standings-rank"><span>${c.pos}</span>${mov}</td>
+      <td><div class="standings-club">${crest}<span>${esc(c.shortName || c.name)}</span></div></td>
+      <td class="points-cell">${c.points}</td>
+      <td>${c.played}</td><td>${c.wins}</td><td>${c.draws}</td><td>${c.losses}</td>
+      <td class="col-extra">${c.goalsFor}</td><td class="col-extra">${c.goalsAgainst}</td>
+      <td>${sg}</td><td class="col-extra">${pct}%</td>
     </tr>`;
   }).join("");
+
+  $("#zoneLegend").innerHTML = list.length === 20
+    ? ZONAS.map(z => `<li class="${z.cls}"><i></i>${z.nome} (${z.de}º a ${z.ate}º)</li>`).join("") +
+      `<li class="zone-note">As vagas podem mudar conforme os campeões da Copa do Brasil e da Libertadores.</li>`
+    : "";
+
+  // Resumo do Galo no simulador
+  const g = list.find(c => isGalo({ name: c.name }));
+  const box = $("#simGalo");
+  box.classList.toggle("hidden", !ativos || !g);
+  if(ativos && g){
+    box.textContent = g.delta
+      ? `Galo na simulação: ${g.baseRank}º → ${g.pos}º`
+      : `Galo na simulação: continua em ${g.pos}º`;
+  }
 }
+
+function renderSimulator(){
+  const box = $("#simBody"); if(!box) return;
+  const abertos = (state.rodada || []).filter(jogoAberto);
+  $("#simClear").classList.toggle("hidden", !state.sim.size);
+  if(!abertos.length){
+    box.innerHTML = `<p class="empty-state">Não há jogos do Brasileirão marcados para simular agora. O simulador volta quando a próxima rodada for divulgada.</p>`;
+    return;
+  }
+  const lado = (t) => `${t.crest ? `<img src="${esc(t.crest)}" alt="" loading="lazy">` : ""}<span>${esc(t.shortName || t.name || "A definir")}</span>`;
+  box.innerHTML = abertos.map(m => {
+    const g = state.sim.get(m.id) || [];
+    const quando = `${localDate(m.utcDate, { weekday: "short", day: "2-digit", month: "2-digit" }).replace(/\./g, "")} · ${localTime(m.utcDate)}`;
+    const galo = isGalo(m.home) || isGalo(m.away);
+    const campo = (i, t) => `<input class="sim-input" type="number" min="0" max="20" inputmode="numeric" data-sim="${esc(m.id)}" data-side="${i}" value="${g[i] ?? ""}" aria-label="Gols do ${esc(t.shortName || t.name || "time")}">`;
+    return `<div class="sim-match${galo ? " is-galo" : ""}">
+      <span class="sim-date">${esc(quando)}</span>
+      <div class="sim-team home">${lado(m.home)}</div>
+      ${campo(0, m.home)}<span class="sim-x">x</span>${campo(1, m.away)}
+      <div class="sim-team away">${lado(m.away)}</div>
+    </div>`;
+  }).join("");
+}
+
+// Digitar um placar recalcula só a tabela, para o campo não perder o foco
+document.addEventListener("input", e => {
+  const el = e.target.closest?.("[data-sim]"); if(!el) return;
+  const id = el.dataset.sim, side = Number(el.dataset.side);
+  const n = el.value === "" ? null : Math.max(0, Math.min(20, Math.floor(Number(el.value))));
+  const g = state.sim.get(id) || [null, null];
+  g[side] = Number.isFinite(n) ? n : null;
+  if(g[0] == null && g[1] == null) state.sim.delete(id); else state.sim.set(id, g);
+  $("#simClear").classList.toggle("hidden", !state.sim.size);
+  renderStandings();
+});
 
 // ---------- Detalhes do jogo (janela ao clicar) ----------
 const detailCache = new Map();
@@ -450,7 +625,7 @@ function buildModal(){
   const el = document.createElement("div");
   el.id = "matchModal"; el.className = "modal hidden";
   el.innerHTML = `<div class="modal-backdrop" data-close></div>
-    <div class="modal-card" role="dialog" aria-modal="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <button class="modal-close" data-close aria-label="Fechar">×</button>
       <div id="modalBody"></div>
     </div>`;
@@ -462,55 +637,6 @@ function buildModal(){
 function closeModal(){
   currentModalId = null;
   $("#matchModal")?.classList.add("hidden");
-}
-
-// Confrontos já presentes no calendário (plano B quando a ESPN não traz histórico)
-function h2hFromSeason(m){
-  const opp = isGalo(m.homeTeam) ? m.awayTeam : m.homeTeam;
-  const key = normalizeName(opp?.name);
-  if(!key) return [];
-  return state.matches
-    .filter(x => x.id !== m.id && x.status === "FINISHED" &&
-      x.score?.fullTime?.home != null && x.score?.fullTime?.away != null &&
-      [x.homeTeam, x.awayTeam].some(t => normalizeName(t?.name) === key))
-    .map(x => ({
-      data: x.utcDate, casa: x.homeTeam?.name, fora: x.awayTeam?.name,
-      golsCasa: x.score.fullTime.home, golsFora: x.score.fullTime.away,
-      competicao: x.competition?.name
-    }))
-    .sort((a, b) => new Date(b.data) - new Date(a.data));
-}
-
-function h2hResult(ev){
-  if(ev.golsCasa == null || ev.golsFora == null) return null;
-  const casa = isGalo({name: ev.casa}), fora = isGalo({name: ev.fora});
-  if(!casa && !fora) return null;
-  if(ev.golsCasa === ev.golsFora) return "draw";
-  return (casa ? ev.golsCasa > ev.golsFora : ev.golsFora > ev.golsCasa) ? "win" : "loss";
-}
-
-function h2hSection(m, det, loading){
-  if(loading) return `<p class="modal-muted">Carregando histórico…</p>`;
-  let eventos = det?.h2h || [];
-  let fonte = "ESPN";
-  if(!eventos.length){
-    eventos = h2hFromSeason(m);
-    fonte = "jogos já carregados no calendário (temporada atual)";
-  }
-  if(!eventos.length) return `<p class="modal-muted">Sem histórico de confrontos disponível.</p>`;
-  let v = 0, e = 0, d = 0;
-  const rows = eventos.map(ev => {
-    const r = h2hResult(ev);
-    if(r === "win") v++; else if(r === "draw") e++; else if(r === "loss") d++;
-    const placar = ev.golsCasa != null && ev.golsFora != null ? `${ev.golsCasa} × ${ev.golsFora}` : "—";
-    return `<li class="h2h-row ${r ? `result-${r}` : ""}">
-      <span class="h2h-date">${esc(localDate(ev.data, {day:"2-digit",month:"2-digit",year:"numeric"}))}</span>
-      <span class="h2h-teams">${esc(ev.casa || "—")} <b>${placar}</b> ${esc(ev.fora || "—")}</span>
-      <span class="h2h-comp">${esc(ev.competicao || "")}</span>
-    </li>`;
-  }).join("");
-  const resumo = (v + e + d) ? `<p class="modal-sum">Do ponto de vista do Galo: <b class="win">${v} vitória(s)</b>, <b class="draw">${e} empate(s)</b>, <b class="loss">${d} derrota(s)</b></p>` : "";
-  return `${resumo}<ul class="h2h-list">${rows}</ul><p class="modal-muted">Fonte: ${esc(fonte)}.</p>`;
 }
 
 // Linha tática a partir da posição ESPN (0=GK … 5=ataque)
@@ -571,15 +697,21 @@ function teamLines(side){
 function halfPitchHtml(side, { away = false } = {}){
   const lines = teamLines(side); // GK → ataque
   const galo = /atletico[\s-]*(mg|mineiro)/i.test(normalizeName(side?.teamName));
-  const playerCls = galo ? "pitch-player is-galo" : (away ? "pitch-player is-away-team" : "pitch-player");
+  const playerCls = galo ? "pitch-player is-galo" : "pitch-player";
 
   const cols = lines.map(list => {
-    const players = list.map(p =>
-      `<div class="${playerCls}" title="${esc(p.name)}">
-        <span class="pitch-num">${esc(p.jersey || "·")}</span>
-        <span class="pitch-name">${esc(shortPlayerName(p.name))}</span>
-      </div>`
-    ).join("");
+    const players = list.map(p => {
+      // Marcadores no número: bolinha = gol, seta = saiu substituído
+      const gols = (p.goals || []).filter(g => !g.ownGoal);
+      const dica = [p.name, ...gols.map(g => `gol aos ${g.minute}`), p.subbedOut ? `saiu aos ${p.subMinute || "?"}` : ""].filter(Boolean).join(" · ");
+      const bola = gols.length ? `<b class="pitch-goal" aria-hidden="true">${gols.length > 1 ? gols.length : ""}</b>` : "";
+      const saiu = p.subbedOut ? `<b class="pitch-out" aria-hidden="true">↓</b>` : "";
+      return `<div class="${playerCls}" title="${esc(dica)}">
+        <span class="pitch-num">${esc(p.jersey || "·")}${bola}${saiu}</span>
+        <span class="pitch-name" aria-hidden="true">${esc(shortPlayerName(p.name))}</span>
+        <span class="sr-only">${esc(dica)}</span>
+      </div>`;
+    }).join("");
     return `<div class="pitch-col">${players}</div>`;
   }).join("");
 
@@ -589,13 +721,40 @@ function halfPitchHtml(side, { away = false } = {}){
 function benchListHtml(side){
   const bench = side?.bench || [];
   if(!bench.length) return "";
-  const items = bench.map(p =>
-    `<li><span class="lineup-jersey">${esc(p.jersey || "—")}</span><span>${esc(p.name)}</span><span class="lineup-pos">${esc(p.position || "")}</span></li>`
-  ).join("");
+  // Quem entrou vem primeiro, com o minuto; a ESPN marca todo reserva como "SUB", que não diz nada
+  const minutoNum = p => parseInt(p.subMinute, 10) || 999;
+  const ordem = [...bench].sort((a, b) =>
+    Number(Boolean(b.subbedIn)) - Number(Boolean(a.subbedIn)) || (a.subbedIn ? minutoNum(a) - minutoNum(b) : 0));
+  const items = ordem.map(p => {
+    const gols = (p.goals || []).filter(g => !g.ownGoal).map(g => `gol aos ${g.minute}`);
+    const info = p.subbedIn
+      ? [`Entrou aos ${p.subMinute || "?"}`, ...gols].join(" · ")
+      : (p.position && p.position !== "SUB" ? p.position : "");
+    return `<li class="${p.subbedIn ? "is-in" : ""}"><span class="lineup-jersey">${esc(p.jersey || "—")}</span><span>${esc(p.name)}</span><span class="lineup-pos">${esc(info)}</span></li>`;
+  }).join("");
   return `<div>
     <div class="lineup-bench-title">Reservas · ${esc(side.teamName || "")}</div>
     <ul class="lineup-list">${items}</ul>
   </div>`;
+}
+
+// Escalações na ordem mandante, visitante
+function ladosEscalacao(m, list){
+  const homeName = normalizeName(m.homeTeam?.name || m.homeTeam?.shortName);
+  const ordered = [...(list || [])].sort((a, b) =>
+    (normalizeName(a.teamName) === homeName ? 0 : 1) - (normalizeName(b.teamName) === homeName ? 0 : 1));
+  return { home: ordered[0] || null, away: ordered[1] || null };
+}
+
+// Autores dos gols embaixo do placar, cada um do lado do seu time
+function golsHtml(m, det){
+  const goals = det?.goals || [];
+  if(!goals.length) return "";
+  const { home, away } = ladosEscalacao(m, det.lineups);
+  if(!home || !away) return "";
+  const item = g => `<li>${esc(g.player)} ${esc(g.minute || "")}${g.penalty ? " (pên.)" : ""}${g.ownGoal ? " (contra)" : ""}</li>`;
+  const lado = id => goals.filter(g => String(g.teamId) === String(id)).map(item).join("");
+  return `<div class="modal-goals"><ul class="home">${lado(home.teamId)}</ul><ul class="away">${lado(away.teamId)}</ul></div>`;
 }
 
 function lineupSection(m, det, loading){
@@ -608,14 +767,7 @@ function lineupSection(m, det, loading){
     return `<p class="modal-muted">Escalação ainda não disponível (geralmente sai perto do horário do jogo ou após o apito inicial).</p>`;
   }
 
-  const homeName = normalizeName(m.homeTeam?.name || m.homeTeam?.shortName);
-  const ordered = [...list].sort((a, b) => {
-    const aHome = normalizeName(a.teamName) === homeName ? 0 : 1;
-    const bHome = normalizeName(b.teamName) === homeName ? 0 : 1;
-    return aHome - bHome;
-  });
-  const home = ordered[0] || null;
-  const away = ordered[1] || null;
+  const { home, away } = ladosEscalacao(m, list);
 
   const head = `
     <div class="lineup-head">
@@ -643,9 +795,15 @@ function lineupSection(m, det, loading){
 
   const benches = [benchListHtml(home), benchListHtml(away)].filter(Boolean).join("");
 
+  const temMarcas = [home, away].some(t => (t?.starters || []).some(p => p.subbedOut || (p.goals || []).length));
+  const legenda = temMarcas
+    ? `<p class="pitch-legend" aria-hidden="true"><span><b class="pitch-goal"></b> Gol</span><span><b class="pitch-out">↓</b> Saiu substituído</span></p>`
+    : "";
+
   return `<div class="lineup-wrap">
     ${head}
     ${pitch}
+    ${legenda}
     ${benches ? `<div class="bench-grid">${benches}</div>` : ""}
   </div>`;
 }
@@ -658,15 +816,17 @@ function modalHTML(m, det, loading){
   const canais = (det?.broadcasts?.length ? det.broadcasts : m.broadcasts) || [];
   const dataTxt = localDate(m.utcDate, {weekday:"long", day:"2-digit", month:"long", year:"numeric"});
   const aviso = det?.erro ? `<p class="modal-muted">Não foi possível carregar todos os detalhes (${esc(det.erro)}).</p>` : "";
-  const notaCanal = m.source === "espn" && canais.length ? `<small class="modal-muted">Canais informados pela ESPN (podem ser de outro país).</small>` : "";
+  // A ESPN às vezes informa canais de fora do Brasil; o cadastro manual (Supabase) é confiável
+  const notaCanal = m.source === "espn" && canais.length ? `<small>Informado pela ESPN, pode ser de outro país.</small>` : "";
   return `
     <div class="modal-head">
-      <div class="modal-comp">${esc(m.competition?.name || "Competição")}</div>
+      <div class="modal-comp" id="modalTitle">${esc(m.competition?.name || "Competição")}</div>
       <div class="modal-teams">
         <div class="modal-team">${crest(h)}<span>${esc(h?.name || h?.shortName || "—")}</span></div>
-        <div class="modal-score">${has ? `${s.home} × ${s.away}` : "×"}</div>
+        <div class="modal-score">${has ? `${s.home}<i>x</i>${s.away}` : `<i>x</i>`}</div>
         <div class="modal-team">${crest(a)}<span>${esc(a?.name || a?.shortName || "—")}</span></div>
       </div>
+      ${golsHtml(m, det)}
       ${r ? `<span class="result-badge ${r}">${resultLabel[r]}</span>` : ""}
     </div>
     <dl class="modal-info">
@@ -674,102 +834,19 @@ function modalHTML(m, det, loading){
       <div><dt>Horário</dt><dd>${esc(localTime(m.utcDate))} (Brasília)</dd></div>
       <div><dt>Situação</dt><dd>${esc(statusNames[m.status] || m.status || "—")}</dd></div>
       <div><dt>Local</dt><dd>${esc(local || "A confirmar")}</dd></div>
+      ${canais.length ? `<div class="modal-info-wide"><dt>Onde assistir</dt><dd>${esc(canais.join(", "))}${notaCanal}</dd></div>` : ""}
     </dl>
     ${aviso}
     <h4 class="modal-title">Escalação</h4>
     ${lineupSection(m, det, loading)}`;
 }
 
-// Código ESPN da competição a partir do code/sigla usado no calendário
-const LIGA_ESPN = {
-  BRA: "bra.1",
-  CDB: "bra.copa_do_brazil",
-  LIB: "conmebol.libertadores",
-  SUL: "conmebol.sudamericana",
-  "bra.1": "bra.1",
-  "bra.copa_do_brazil": "bra.copa_do_brazil",
-  "conmebol.libertadores": "conmebol.libertadores",
-  "conmebol.sudamericana": "conmebol.sudamericana",
-};
-
-function resolveLiga(m){
-  if(m.liga) return m.liga;
-  const code = m.competition?.code || m.competition?.name || "";
-  if(LIGA_ESPN[code]) return LIGA_ESPN[code];
-  const upper = String(code).toUpperCase();
-  if(LIGA_ESPN[upper]) return LIGA_ESPN[upper];
-  // fallback comum para o Brasileirão
-  if(/brasil|serie\s*a|bra\.?1/i.test(String(m.competition?.name || ""))) return "bra.1";
-  return null;
-}
-
-function parseEspnSummary(data){
-  const competition = data?.header?.competitions?.[0] || {};
-  const venue = competition.venue || data?.gameInfo?.venue || {};
-  const broadcasts = [];
-  (data?.broadcasts || competition.broadcasts || []).forEach(b => {
-    if(typeof b === "string") broadcasts.push(b);
-    else if(b?.names) broadcasts.push(...b.names);
-    else if(b?.media?.shortName) broadcasts.push(b.media.shortName);
-  });
-
-  const lineups = (data?.rosters || []).map(rosterEntry => {
-    const team = rosterEntry?.team || {};
-    const players = (rosterEntry?.roster || []).map(p => {
-      const athlete = p?.athlete || {};
-      return {
-        id: athlete.id || null,
-        name: athlete.displayName || athlete.fullName || athlete.shortName || "—",
-        shortName: athlete.shortName || athlete.displayName || "—",
-        jersey: p?.jersey != null ? String(p.jersey) : null,
-        position: p?.position?.abbreviation || p?.position?.name || null,
-        formationPlace: p?.formationPlace != null ? Number(p.formationPlace) : null,
-        starter: Boolean(p?.starter),
-      };
-    });
-    return {
-      teamId: team.id || null,
-      teamName: team.displayName || team.name || "—",
-      formation: rosterEntry?.formation || null,
-      starters: players.filter(p => p.starter).sort((a,b) => (a.formationPlace ?? 99) - (b.formationPlace ?? 99)),
-      bench: players.filter(p => !p.starter),
-    };
-  });
-
-  return {
-    success: true,
-    venue: {
-      name: venue.fullName || venue.displayName || null,
-      city: venue.address?.city || venue.city || null,
-    },
-    broadcasts: [...new Set(broadcasts.filter(Boolean))],
-    lineups,
-    h2h: [],
-  };
-}
-
+// Jogos da ESPN já trazem eventId e liga (ver api/football.js)
 async function fetchMatchDetails(m){
-  const liga = resolveLiga(m);
-  const eventId = m.eventId || String(m.id || "").replace(/^[A-Z]+-/, "");
-
-  // 1) Tenta a API própria (se existir no projeto)
-  if(liga && eventId){
-    try{
-      const res = await fetch(`/api/jogo?event=${encodeURIComponent(eventId)}&liga=${encodeURIComponent(liga)}`);
-      if(res.ok){
-        const det = await res.json().catch(() => null);
-        if(det && (det.lineups?.length || det.success)) return det;
-      }
-    }catch(_){ /* segue para fallback ESPN */ }
-  }
-
-  // 2) Fallback direto na ESPN (CORS liberado)
-  if(!liga || !eventId) throw new Error("Jogo sem identificador ESPN (eventId/liga)");
-  const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${encodeURIComponent(liga)}/summary?event=${encodeURIComponent(eventId)}`;
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
-  if(!res.ok) throw new Error(`ESPN HTTP ${res.status}`);
-  const data = await res.json();
-  return parseEspnSummary(data);
+  const res = await fetch(`/api/jogo?event=${encodeURIComponent(m.eventId)}&liga=${encodeURIComponent(m.liga)}`);
+  const det = await res.json().catch(() => null);
+  if(!res.ok || !det) throw new Error(det?.error || `HTTP ${res.status}`);
+  return det;
 }
 
 async function openMatch(id){
@@ -779,7 +856,7 @@ async function openMatch(id){
   $("#matchModal").classList.remove("hidden");
   const body = $("#modalBody");
 
-  const canFetch = m.source === "espn" && (m.eventId || m.id) && (m.liga || resolveLiga(m));
+  const canFetch = m.source === "espn" && m.eventId && m.liga;
   if(!canFetch){ body.innerHTML = modalHTML(m, null, false); return; }
   if(detailCache.has(id)){ body.innerHTML = modalHTML(m, detailCache.get(id), false); return; }
 
@@ -805,78 +882,25 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------- Trocar de aba ----------
-// Descobre o bloco do calendário (grade + painel "Partidas do dia") para esconder na Lista
-function calendarParts(){
-  const parts=[];
-  const cv=$("#calendarView"); if(cv) parts.push(cv);
-  const g=$("#calendarGrid"), s=$("#selectedDayMatches"), lv=$("#listView");
-  if(g&&s){
-    let el=g; while(el&&!el.contains(s)) el=el.parentElement;
-    if(el && el!==document.body && !(lv&&el.contains(lv))) parts.push(el);
-    else parts.push(g.parentElement, s.parentElement);
-  }
-  return [...new Set(parts.filter(Boolean))];
-}
-
 function setView(view){
   state.view=view;
-  const toggle=(el,on)=>{
-    if(!el) return;
-    el.classList.toggle("hidden",!on);
-    if(on) el.removeAttribute("hidden"); else el.setAttribute("hidden","");
-    el.style.display=on?"":"none";
-  };
-  calendarParts().forEach(el=>toggle(el,view==="calendar"));
-  toggle($("#listView"),view==="list");
-  toggle($("#standingsView"),view==="standings");
-  toggle($("#performanceView"),view==="performance");
+  $("#calendarView").classList.toggle("hidden",view!=="calendar");
+  $("#listView").classList.toggle("hidden",view!=="list");
+  $("#standingsView").classList.toggle("hidden",view!=="standings");
+  $("#performanceView").classList.toggle("hidden",view!=="performance");
   document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
   if(view==="standings") renderStandings();
   if(view==="performance") renderPerformance();
   window.scrollTo({top:0});
 }
 
-// ---------- Menu e tela de Aproveitamento ----------
-function buildResponsiveSidebar(){
-  const first = document.querySelector(".nav-item");
-  const nav = first?.parentElement;
-  if(nav){
-    nav.classList.add("nav-scroll");
-    nav.parentElement?.classList.add("app-sidebar-fix");
-    // Sidebar = o ancestral do menu que está no mesmo nível do conteúdo principal
-    const grid = $("#calendarGrid");
-    let side = nav;
-    while(side?.parentElement && grid && !side.parentElement.contains(grid)) side = side.parentElement;
-    if(side && side !== document.body) side.classList.add("sidebar-sticky");
-    if(!nav.querySelector('[data-view="performance"]')){
-      const b = document.createElement("button");
-      b.className = "nav-item"; b.dataset.view = "performance";
-      b.textContent = "Aproveitamento";
-      nav.appendChild(b);
-    }
-  }
-  let sec = $("#performanceView");
-  if(!sec){
-    sec = document.createElement("section");
-    sec.id = "performanceView";
-    sec.innerHTML = `<div class="standings-heading"><h2>Aproveitamento por competição</h2></div>`;
-  }
-  if(!$("#performanceBody")){
-    sec.insertAdjacentHTML("beforeend", `<div id="performanceBody" class="perf-grid"></div>`);
-  }
-  sec.classList.add("hidden"); sec.style.display = "none";
-  // Fica logo depois da Classificação (que já aparece corretamente)
-  const anchor = $("#standingsView") || $("#listView");
-  if(anchor && anchor.nextElementSibling !== sec) anchor.insertAdjacentElement("afterend", sec);
-  else if(!sec.parentElement) document.body.appendChild(sec);
-}
-
 // ---------- Inicialização ----------
-buildResponsiveSidebar();
 buildModal();
 
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
 $("#icsBtn").addEventListener("click",downloadIcs);
+document.querySelectorAll("[data-list-tab]").forEach(b=>b.addEventListener("click",()=>{state.listTab=b.dataset.listTab;renderList();}));
+$("#simClear").addEventListener("click",()=>{state.sim.clear();renderSimulator();renderStandings();});
 
 // Atualização automática: a cada minuto quando há jogo ao vivo ou começando em até 30 min
 setInterval(()=>{
@@ -887,10 +911,10 @@ setInterval(()=>{
 }, 60e3);
 $("#prevMonth").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()-1);renderCalendar()});
 $("#nextMonth").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()+1);renderCalendar()});
-$("#todayBtn").addEventListener("click",()=>{state.userPickedDate=true;const now=new Date();state.month=new Date(now.getFullYear(),now.getMonth(),1);state.selectedDate=localDateKey(now.toISOString());renderCalendar();renderSelectedDay()});
+$("#selectedDayMatches").addEventListener("click",e=>{const b=e.target.closest("[data-jump]");if(!b)return;state.selectedDate=b.dataset.jump;const d=new Date(b.dataset.jump+"T12:00:00");state.month=new Date(d.getFullYear(),d.getMonth(),1);renderCalendar();renderSelectedDay()});
+$("#todayBtn").addEventListener("click",()=>{const now=new Date();state.month=new Date(now.getFullYear(),now.getMonth(),1);state.selectedDate=localDateKey(now.toISOString());renderCalendar();renderSelectedDay()});
 $("#competitionFilter").addEventListener("change",e=>{state.competition=e.target.value;renderAll()});
 $("#statusFilter").addEventListener("change",e=>{state.status=e.target.value;renderAll()});
-document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
 
 loadMatches();
 
@@ -902,41 +926,6 @@ loadMatches();
   // Quem desativou animações no sistema vai direto para o calendário
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   sessionStorage.setItem("intro_visto", "1");
-
-  const css = `
-    #intro{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,36%);
-      background:#000;color:#fff;overflow:hidden;cursor:pointer;
-      transition:transform .65s cubic-bezier(.7,0,.25,1)}
-    #intro.sair{transform:translateY(-100%);pointer-events:none}
-    .intro-body{display:flex;flex-direction:column;justify-content:center;gap:22px;padding:0 0 0 clamp(28px,8vw,120px);position:relative;z-index:1}
-    .intro-brand{display:flex;align-items:center;gap:clamp(14px,2vw,24px)}
-    .intro-mark{flex-shrink:0;width:clamp(52px,7vw,92px);aspect-ratio:1;border:clamp(3px,.35vw,4px) solid #fff;border-radius:22%;
-      display:grid;place-items:center;font:800 clamp(28px,4vw,50px) Manrope,sans-serif;
-      opacity:0;transform:skew(-5deg) scale(.6);animation:introMark .55s .3s cubic-bezier(.2,.9,.3,1.2) forwards}
-    .intro-name{display:flex;align-items:baseline;overflow:hidden;padding-bottom:.08em;
-      font:800 clamp(44px,9vw,128px)/1 Manrope,sans-serif;letter-spacing:-.03em;white-space:nowrap}
-    .intro-name span{display:inline-block;transform:translateY(110%);animation:introSobe .55s cubic-bezier(.2,.8,.2,1) forwards}
-    .intro-name .intro-space{width:.26em}
-    .intro-name i{font-style:normal;color:#d71920;display:inline-block;opacity:0;transform:scale(0);
-      animation:introPonto .4s 1.15s cubic-bezier(.2,.9,.3,1.6) forwards}
-    .intro-sub{margin:0;font:500 clamp(15px,1.6vw,20px) "DM Sans",sans-serif;color:#cfcfcf;opacity:0;animation:introFade .5s 1.35s forwards}
-    .intro-stripes{background:repeating-linear-gradient(90deg,#fff 0 clamp(18px,2.2vw,34px),#000 0 clamp(36px,4.4vw,68px));
-      transform:skew(-5deg) translateX(110%);margin:-40px -80px -40px 0;
-      -webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%);
-      animation:introListras .8s .05s cubic-bezier(.2,.8,.2,1) forwards}
-    @keyframes introListras{to{transform:skew(-5deg) translateX(0)}}
-    @keyframes introMark{to{opacity:1;transform:skew(-5deg) scale(1)}}
-    @keyframes introSobe{to{transform:none}}
-    @keyframes introPonto{to{opacity:1;transform:none}}
-    @keyframes introFade{to{opacity:1}}
-    @media (max-width:720px){
-      #intro{grid-template-columns:1fr;grid-template-rows:28vh 1fr}
-      .intro-stripes{order:-1;margin:-20px -40px 0;-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent);mask-image:linear-gradient(180deg,#000 40%,transparent)}
-      .intro-body{justify-content:center;padding:0 24px 14vh}
-    }`;
-  const style = document.createElement("style");
-  style.textContent = css;
-  document.head.appendChild(style);
 
   const el = document.createElement("div");
   el.id = "intro";

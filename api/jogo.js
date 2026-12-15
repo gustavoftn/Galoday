@@ -1,14 +1,41 @@
 const BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 
+// Só as competições que o site consulta (mesmas de api/football.js)
+const LIGAS_VALIDAS = new Set([
+  "bra.1",
+  "bra.copa_do_brazil",
+  "conmebol.libertadores",
+  "conmebol.sudamericana",
+]);
+
 async function getJson(url) {
   const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
 
+// Lances do jogador (gols, substituições) vêm em p.plays, com o minuto em clock.displayValue
+function parsePlays(p) {
+  const plays = Array.isArray(p?.plays) ? p.plays : [];
+  const minuto = (x) => x?.clock?.displayValue || null;
+  return {
+    subMinute: minuto(plays.find((x) => x.substitution)),
+    // scoringPlay também marca quem deu a assistência (didAssist); só conta quem fez o gol
+    goals: plays.filter((x) => x.scoringPlay && !x.didAssist)
+      // A ESPN às vezes repete o mesmo lance: um gol por minuto por jogador
+      .filter((x, i, arr) => arr.findIndex((y) => minuto(y) === minuto(x) && Boolean(y.ownGoal) === Boolean(x.ownGoal)) === i)
+      .map((x) => ({
+        minute: minuto(x),
+        ownGoal: Boolean(x.ownGoal),
+        penalty: Boolean(x.penaltyKick),
+      })),
+  };
+}
+
 function parsePlayer(p) {
   const athlete = p?.athlete || {};
   return {
+    ...parsePlays(p),
     id: athlete.id || null,
     name: athlete.displayName || athlete.fullName || athlete.shortName || "—",
     shortName: athlete.shortName || athlete.displayName || "—",
@@ -30,18 +57,12 @@ function parseRoster(rosterEntry) {
   const bench = players.filter((p) => !p.starter);
 
   return {
-    teamId: team.id || null,
+    teamId: team.id ? String(team.id) : null,
     teamName: team.displayName || team.name || "—",
     formation: rosterEntry?.formation || null,
     starters,
     bench,
   };
-}
-
-function parseH2H(data) {
-  // seasonseries ou lastFiveGames não são h2h real; ESPN às vezes manda em outros campos.
-  // Mantemos vazio aqui — o frontend já faz fallback com os jogos da temporada.
-  return [];
 }
 
 function parseBroadcasts(data) {
@@ -60,8 +81,11 @@ module.exports = async function handler(req, res) {
   const event = String(req.query?.event || "").trim();
   const liga = String(req.query?.liga || "bra.1").trim();
 
-  if (!event) {
-    return res.status(400).json({ error: "Parâmetro event é obrigatório" });
+  if (!/^\d+$/.test(event)) {
+    return res.status(400).json({ error: "Parâmetro event inválido" });
+  }
+  if (!LIGAS_VALIDAS.has(liga)) {
+    return res.status(400).json({ error: "Competição não suportada" });
   }
 
   try {
@@ -70,6 +94,21 @@ module.exports = async function handler(req, res) {
     const rosters = (data.rosters || []).map(parseRoster);
     const competition = data.header?.competitions?.[0] || {};
     const venue = competition.venue || data.gameInfo?.venue || {};
+
+    // Gols do jogo, já atribuídos ao time que marcou (gol contra conta para o adversário)
+    const goals = [];
+    rosters.forEach((r, i) => {
+      const outro = rosters[1 - i];
+      [...r.starters, ...r.bench].forEach((p) => p.goals.forEach((g) => goals.push({
+        teamId: g.ownGoal ? outro?.teamId || null : r.teamId,
+        player: p.name,
+        minute: g.minute,
+        ownGoal: g.ownGoal,
+        penalty: g.penalty,
+      })));
+    });
+    const ordemMinuto = (m) => { const [a, b] = String(m || "999").replace(/'/g, "").split("+"); return Number(a) + (Number(b) || 0) / 100; };
+    goals.sort((a, b) => ordemMinuto(a.minute) - ordemMinuto(b.minute));
 
     const lineups = rosters.map((r) => ({
       teamId: r.teamId,
@@ -90,7 +129,7 @@ module.exports = async function handler(req, res) {
       },
       broadcasts: parseBroadcasts(data),
       lineups,
-      h2h: parseH2H(data),
+      goals,
       // status bruto para debug eventual
       status: competition.status?.type?.name || data.header?.competitions?.[0]?.status?.type?.name || null,
     });
@@ -99,7 +138,7 @@ module.exports = async function handler(req, res) {
       success: false,
       error: error.message || "Erro ao carregar detalhes do jogo",
       lineups: [],
-      h2h: [],
+      goals: [],
       broadcasts: [],
     });
   }

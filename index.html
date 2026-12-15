@@ -32,39 +32,35 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar">
+  <header class="site-header">
+    <div class="site-header-inner">
       <a class="brand" href="#">
         <span class="brand-mark">G</span>
         <span><strong>GALO DAY<span class="brand-dot">.</span></strong><small>CALENDÁRIO DE JOGOS</small></span>
       </a>
-      <div class="club-card">
-        <div class="club-crest" id="clubCrest"><img src="escudo.png" alt="Escudo do Atlético-MG"></div>
-        <div><strong>Atlético Mineiro</strong><small>O calendário do Galo</small></div>
+      <nav class="top-nav" aria-label="Seções do site">
+        <button class="nav-item active" data-view="calendar"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M216 64C229.3 64 240 74.7 240 88L240 128L400 128L400 88C400 74.7 410.7 64 424 64C437.3 64 448 74.7 448 88L448 128L480 128C515.3 128 544 156.7 544 192L544 480C544 515.3 515.3 544 480 544L160 544C124.7 544 96 515.3 96 480L96 192C96 156.7 124.7 128 160 128L192 128L192 88C192 74.7 202.7 64 216 64zM480 496C488.8 496 496 488.8 496 480L496 416L408 416L408 496L480 496zM496 368L496 288L408 288L408 368L496 368zM360 368L360 288L280 288L280 368L360 368zM232 368L232 288L144 288L144 368L232 368zM144 416L144 480C144 488.8 151.2 496 160 496L232 496L232 416L144 416zM280 416L280 496L360 496L360 416L280 416zM216 176L160 176C151.2 176 144 183.2 144 192L144 240L496 240L496 192C496 183.2 488.8 176 480 176L216 176z"/></svg></span> Calendário</button>
+        <button class="nav-item" data-view="list"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M104 112C90.7 112 80 122.7 80 136L80 184C80 197.3 90.7 208 104 208L152 208C165.3 208 176 197.3 176 184L176 136C176 122.7 165.3 112 152 112L104 112zM256 128C238.3 128 224 142.3 224 160C224 177.7 238.3 192 256 192L544 192C561.7 192 576 177.7 576 160C576 142.3 561.7 128 544 128L256 128zM256 288C238.3 288 224 302.3 224 320C224 337.7 238.3 352 256 352L544 352C561.7 352 576 337.7 576 320C576 302.3 561.7 288 544 288L256 288zM256 448C238.3 448 224 462.3 224 480C224 497.7 238.3 512 256 512L544 512C561.7 512 576 497.7 576 480C576 462.3 561.7 448 544 448L256 448zM80 296L80 344C80 357.3 90.7 368 104 368L152 368C165.3 368 176 357.3 176 344L176 296C176 282.7 165.3 272 152 272L104 272C90.7 272 80 282.7 80 296zM104 432C90.7 432 80 442.7 80 456L80 504C80 517.3 90.7 528 104 528L152 528C165.3 528 176 517.3 176 504L176 456C176 442.7 165.3 432 152 432L104 432z"/></svg></span> Lista de jogos</button>
+        <button class="nav-item" data-view="standings"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M208.3 64L432.3 64C458.8 64 480.4 85.8 479.4 112.2C479.2 117.5 479 122.8 478.7 128L528.3 128C554.4 128 577.4 149.6 575.4 177.8C567.9 281.5 514.9 338.5 457.4 368.3C441.6 376.5 425.5 382.6 410.2 387.1C390 415.7 369 430.8 352.3 438.9L352.3 512L416.3 512C434 512 448.3 526.3 448.3 544C448.3 561.7 434 576 416.3 576L224.3 576C206.6 576 192.3 561.7 192.3 544C192.3 526.3 206.6 512 224.3 512L288.3 512L288.3 438.9C272.3 431.2 252.4 416.9 233 390.6C214.6 385.8 194.6 378.5 175.1 367.5C121 337.2 72.2 280.1 65.2 177.6C63.3 149.5 86.2 127.9 112.3 127.9L161.9 127.9C161.6 122.7 161.4 117.5 161.2 112.1C160.2 85.6 181.8 63.9 208.3 63.9zM165.5 176L113.1 176C119.3 260.7 158.2 303.1 198.3 325.6C183.9 288.3 172 239.6 165.5 176zM444 320.8C484.5 297 521.1 254.7 527.3 176L475 176C468.8 236.9 457.6 284.2 444 320.8z"/></svg></span> Classificação</button>
+        <button class="nav-item" data-view="performance"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M288 192C288 139 245 96 192 96C139 96 96 139 96 192C96 245 139 288 192 288C245 288 288 245 288 192zM544 448C544 395 501 352 448 352C395 352 352 395 352 448C352 501 395 544 448 544C501 544 544 501 544 448zM534.6 150.6C547.1 138.1 547.1 117.8 534.6 105.3C522.1 92.8 501.8 92.8 489.3 105.3L105.3 489.3C92.8 501.8 92.8 522.1 105.3 534.6C117.8 547.1 138.1 547.1 150.6 534.6L534.6 150.6z"/></svg></span> Aproveitamento</button>
+      </nav>
+      <div class="header-end">
+        <span class="conn" id="connection" role="status"><span class="live-dot is-loading" id="connectionDot"></span><span class="conn-text" id="connectionText">Carregando partidas…</span></span>
       </div>
-      <nav class="side-nav">
-    <button class="nav-item active" data-view="calendar"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M216 64C229.3 64 240 74.7 240 88L240 128L400 128L400 88C400 74.7 410.7 64 424 64C437.3 64 448 74.7 448 88L448 128L480 128C515.3 128 544 156.7 544 192L544 480C544 515.3 515.3 544 480 544L160 544C124.7 544 96 515.3 96 480L96 192C96 156.7 124.7 128 160 128L192 128L192 88C192 74.7 202.7 64 216 64zM480 496C488.8 496 496 488.8 496 480L496 416L408 416L408 496L480 496zM496 368L496 288L408 288L408 368L496 368zM360 368L360 288L280 288L280 368L360 368zM232 368L232 288L144 288L144 368L232 368zM144 416L144 480C144 488.8 151.2 496 160 496L232 496L232 416L144 416zM280 416L280 496L360 496L360 416L280 416zM216 176L160 176C151.2 176 144 183.2 144 192L144 240L496 240L496 192C496 183.2 488.8 176 480 176L216 176z"/></svg></span> Calendário</button>
-    <button class="nav-item" data-view="list"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M104 112C90.7 112 80 122.7 80 136L80 184C80 197.3 90.7 208 104 208L152 208C165.3 208 176 197.3 176 184L176 136C176 122.7 165.3 112 152 112L104 112zM256 128C238.3 128 224 142.3 224 160C224 177.7 238.3 192 256 192L544 192C561.7 192 576 177.7 576 160C576 142.3 561.7 128 544 128L256 128zM256 288C238.3 288 224 302.3 224 320C224 337.7 238.3 352 256 352L544 352C561.7 352 576 337.7 576 320C576 302.3 561.7 288 544 288L256 288zM256 448C238.3 448 224 462.3 224 480C224 497.7 238.3 512 256 512L544 512C561.7 512 576 497.7 576 480C576 462.3 561.7 448 544 448L256 448zM80 296L80 344C80 357.3 90.7 368 104 368L152 368C165.3 368 176 357.3 176 344L176 296C176 282.7 165.3 272 152 272L104 272C90.7 272 80 282.7 80 296zM104 432C90.7 432 80 442.7 80 456L80 504C80 517.3 90.7 528 104 528L152 528C165.3 528 176 517.3 176 504L176 456C176 442.7 165.3 432 152 432L104 432z"/></svg></span> Lista de jogos</button>
-    <button class="nav-item" data-view="standings"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M208.3 64L432.3 64C458.8 64 480.4 85.8 479.4 112.2C479.2 117.5 479 122.8 478.7 128L528.3 128C554.4 128 577.4 149.6 575.4 177.8C567.9 281.5 514.9 338.5 457.4 368.3C441.6 376.5 425.5 382.6 410.2 387.1C390 415.7 369 430.8 352.3 438.9L352.3 512L416.3 512C434 512 448.3 526.3 448.3 544C448.3 561.7 434 576 416.3 576L224.3 576C206.6 576 192.3 561.7 192.3 544C192.3 526.3 206.6 512 224.3 512L288.3 512L288.3 438.9C272.3 431.2 252.4 416.9 233 390.6C214.6 385.8 194.6 378.5 175.1 367.5C121 337.2 72.2 280.1 65.2 177.6C63.3 149.5 86.2 127.9 112.3 127.9L161.9 127.9C161.6 122.7 161.4 117.5 161.2 112.1C160.2 85.6 181.8 63.9 208.3 63.9zM165.5 176L113.1 176C119.3 260.7 158.2 303.1 198.3 325.6C183.9 288.3 172 239.6 165.5 176zM444 320.8C484.5 297 521.1 254.7 527.3 176L475 176C468.8 236.9 457.6 284.2 444 320.8z"/></svg></span> Classificação</button>
-    <button class="nav-item" data-view="performance"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M288 192C288 139 245 96 192 96C139 96 96 139 96 192C96 245 139 288 192 288C245 288 288 245 288 192zM544 448C544 395 501 352 448 352C395 352 352 395 352 448C352 501 395 544 448 544C501 544 544 501 544 448zM534.6 150.6C547.1 138.1 547.1 117.8 534.6 105.3C522.1 92.8 501.8 92.8 489.3 105.3L105.3 489.3C92.8 501.8 92.8 522.1 105.3 534.6C117.8 547.1 138.1 547.1 150.6 534.6L534.6 150.6z"/></svg></span> Aproveitamento</button>
-  </nav>
-      <div class="sidebar-bottom">
-        <span class="live-dot is-loading" id="connectionDot"></span>
-        <span id="connectionText">Aguardando conexão</span>
-      </div>
-    </aside>
+    </div>
+  </header>
 
+  <div class="app-shell">
     <main class="main">
-      <header class="topbar">
+      <div class="topbar">
         <div>
           <h1>Agenda do <span>Galo</span></h1>
           <p class="subtitle">Jogos, resultados e tabela do Atlético, no horário de Brasília.</p>
         </div>
-      <button class="theme-btn" id="themeBtn" type="button" aria-label="Alternar tema"><span>☾</span></button>
-      </header>
+      </div>
 
-      <section class="next-match" aria-labelledby="nextMatchLabel">
-        <div class="next-match-body">
+      <section class="ticket" id="ticket" aria-labelledby="nextMatchLabel">
+        <div class="ticket-main">
           <h2 class="next-match-label" id="nextMatchLabel">Próximo jogo</h2>
           <p class="next-match-teams" id="nextMatchTeams">Carregando jogos…</p>
           <p class="next-match-meta" id="nextMatchMeta"></p>
@@ -74,7 +70,18 @@
             <p class="last-match hidden" id="lastMatch"></p>
           </div>
         </div>
-        <div class="next-match-stripes" aria-hidden="true"></div>
+        <div class="ticket-stub">
+          <div class="stub-date">
+            <span class="stub-label">Data</span>
+            <strong id="stubDay">—</strong>
+            <small id="stubWeekday"></small>
+          </div>
+          <dl class="stub-info">
+            <div><dt class="stub-label">Horário</dt><dd id="stubTime">—</dd></div>
+            <div><dt class="stub-label">Local</dt><dd id="stubVenue">—</dd></div>
+          </dl>
+          <div class="stub-barcode" aria-hidden="true"></div>
+        </div>
       </section>
       <section class="summary-grid">
         <article class="summary-card">
@@ -88,8 +95,6 @@
           <small id="competitionNote">Competições identificadas</small>
         </article>
       </section>
-
-      <div id="notice" class="notice hidden" role="status"></div>
 
       <section class="toolbar">
         
@@ -128,60 +133,86 @@
             <span>SEG</span><span>TER</span><span>QUA</span><span>QUI</span><span>SEX</span><span>SÁB</span><span>DOM</span>
           </div>
           <div id="calendarGrid" class="calendar-grid"></div>
-          <div class="calendar-legend"><span><i></i> Dia com jogo</span><span>Selecione uma data para ver as partidas</span></div>
+          <div class="calendar-legend"><span><i class="lg-today"></i> Hoje</span><span><i class="lg-win"></i> Vitória</span><span><i class="lg-draw"></i> Empate</span><span><i class="lg-loss"></i> Derrota</span><span><i class="lg-next"></i> A jogar</span></div>
         </div>
         <aside class="day-panel">
           <p class="eyebrow">PARTIDAS DO DIA</p>
           <h3 id="selectedDateTitle">Selecione uma data</h3>
-          <div id="selectedDayMatches" class="day-matches"><p class="empty-state">Escolha um dia marcado no calendário.</p></div>
+          <div id="selectedDayMatches" class="day-matches"><p class="empty-state">Carregando jogos…</p></div>
         </aside>
       </section>
 
       <section id="listView" class="content-view hidden">
         <div class="list-heading">
-          <div><h2>Todos os jogos</h2></div>
-          <span id="listCount" class="count-pill">0 partidas</span>
+          <h2>Lista de jogos</h2>
+          <div class="view-switch" role="group" aria-label="Mostrar">
+            <button class="view-btn active" type="button" data-list-tab="results" aria-pressed="true">Resultados <small id="countResults">0</small></button>
+            <button class="view-btn" type="button" data-list-tab="upcoming" aria-pressed="false">Próximos <small id="countUpcoming">0</small></button>
+          </div>
         </div>
         <div id="matchesList" class="matches-list"></div>
       </section>
 
       <section id="standingsView" class="content-view hidden">
         <div class="standings-heading">
-          <div>
-            <h2>Classificação do Brasileirão Série A</h2>
-          </div>
+          <h2>Classificação do Brasileirão Série A</h2>
+          <span class="sim-tag hidden" id="simTag">Tabela simulada</span>
         </div>
-        <div class="standings-panel">
-          <div class="standings-table-wrap">
-            <table class="standings-table">
-              <thead>
-                <tr>
-                  <th>#</th><th>Clube</th><th>PTS</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th>
-                </tr>
-              </thead>
-              <tbody id="standingsBody"></tbody>
-            </table>
+        <div class="standings-layout">
+          <div class="standings-panel">
+            <div class="standings-table-wrap">
+              <table class="standings-table">
+                <thead>
+                  <tr>
+                    <th>#</th><th>Clube</th><th><abbr title="Pontos">PTS</abbr></th><th><abbr title="Jogos">J</abbr></th><th><abbr title="Vitórias">V</abbr></th><th><abbr title="Empates">E</abbr></th><th><abbr title="Derrotas">D</abbr></th><th class="col-extra"><abbr title="Gols marcados">GM</abbr></th><th class="col-extra"><abbr title="Gols contra">GC</abbr></th><th><abbr title="Saldo de gols">SG</abbr></th><th class="col-extra"><abbr title="Aproveitamento">%</abbr></th>
+                  </tr>
+                </thead>
+                <tbody id="standingsBody"></tbody>
+              </table>
+            </div>
+            <ul class="zone-legend" id="zoneLegend"></ul>
           </div>
+          <aside class="sim-panel" aria-labelledby="simTitle">
+            <div class="sim-head">
+              <h3 id="simTitle">Simulador da rodada</h3>
+              <p>Preencha os placares e veja a tabela mudar.</p>
+            </div>
+            <p class="sim-galo hidden" id="simGalo" aria-live="polite"></p>
+            <div id="simBody"></div>
+            <button class="sim-clear hidden" id="simClear" type="button">Limpar simulação</button>
+          </aside>
         </div>
       </section>
 
       <section id="performanceView" class="content-view hidden">
         <div class="standings-heading">
           <div>
-            <h2>Aproveitamento por competição</h2>
+            <h2>Aproveitamento</h2>
             <p class="subtitle">Pontos conquistados ÷ pontos possíveis (3 por jogo), só com partidas finalizadas.</p>
           </div>
         </div>
-        <div id="performanceBody" class="perf-grid"></div>
+        <div id="performanceBody"></div>
       </section>
-      <footer class="footer">
-          <p>&copy; 2026 Galo Day. Todos os direitos reservados.</p>
-          <nav>
-            <a href="https://gustavofortini.vercel.app">Sobre</a>
-            <a href="https://github.com/gustavoftn">Contato</a>
-          </nav>
-      </footer>
     </main>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-info">
+          <a class="footer-brand" href="#"><span class="brand-mark">G</span><strong>GALO DAY<span class="brand-dot">.</span></strong></a>
+          <ul class="footer-notes">
+            <li>Projeto de torcedor, sem vínculo com o Clube Atlético Mineiro.</li>
+            <li>Jogos, placares, escalações e classificação: ESPN.</li>
+            <li>Jogos do Campeonato Mineiro: cadastro próprio.</li>
+            <li>Horários no fuso de Brasília.</li>
+          </ul>
+          <nav class="footer-links" aria-label="Links do rodapé">
+            <a href="https://gustavofortini.vercel.app">Sobre o autor</a>
+            <a href="https://github.com/gustavoftn">GitHub</a>
+          </nav>
+          <p class="footer-copy">&copy; 2026 Galo Day</p>
+        </div>
+        <img class="footer-crest" src="escudo.png" alt="" loading="lazy">
+      </div>
+    </footer>
     
   </div>
   

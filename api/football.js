@@ -44,6 +44,7 @@ async function getStandings() {
       const team = entry.team || {};
 
       return {
+        id: team.id ? String(team.id) : null,
         rank: entry.stats?.find((stat) => stat.name === "rank")?.value || entry.rank || null,
         name: team.displayName || team.name || "",
         shortName: team.shortDisplayName || team.shortName || team.abbreviation || "",
@@ -112,6 +113,34 @@ const time = (c) => ({
   crest: logo(c?.team),
 });
 
+// Rodada atual do Brasileirão (todos os jogos, não só os do Galo), para o simulador.
+// Sem filtro de data, a ESPN devolve a rodada em andamento ou a próxima.
+async function getRodada() {
+  try {
+    const data = await getJson(`${BASE}/bra.1/scoreboard`);
+    return (data.events || []).map((event) => {
+      const competition = event.competitions?.[0] || {};
+      const home = competition.competitors?.find((c) => c.homeAway === "home");
+      const away = competition.competitors?.find((c) => c.homeAway === "away");
+      const status = mapStatus(competition.status?.type || event.status?.type);
+      const temPlacar = ["FINISHED", "IN_PLAY", "PAUSED"].includes(status);
+      return {
+        id: String(event.id),
+        utcDate: event.date || competition.date,
+        status,
+        home: { id: home?.team?.id ? String(home.team.id) : null, ...time(home) },
+        away: { id: away?.team?.id ? String(away.team.id) : null, ...time(away) },
+        score: {
+          home: temPlacar ? lerGols(home?.score) : null,
+          away: temPlacar ? lerGols(away?.score) : null,
+        },
+      };
+    }).sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+  } catch (error) {
+    return [];
+  }
+}
+
 module.exports = async function handler(req, res) {
   const errors = [];
   const avisos = [];
@@ -120,6 +149,9 @@ module.exports = async function handler(req, res) {
   let crest = null;
   let teamId = null;
   let standings = [];
+  let rodada = [];
+  // Classificação e rodada não dependem do ID do Galo: começam já, em paralelo com o resto
+  const extras = Promise.all([getStandings(), getRodada()]);
 
   try {
     // 1) Descobre o ID do Atlético-MG na ESPN
@@ -135,8 +167,6 @@ module.exports = async function handler(req, res) {
 
     teamId = galo.id;
     crest = logo(galo);
-
-    standings = await getStandings();
 
     // 2) Agenda do Galo em cada competição
     const resultados = await Promise.allSettled(
@@ -199,6 +229,8 @@ module.exports = async function handler(req, res) {
       }
     });
 
+    [standings, rodada] = await extras;
+
     // 3) Remove jogos duplicados
     const unique = new Map();
 
@@ -230,16 +262,19 @@ module.exports = async function handler(req, res) {
       teamId,
       matches,
       standings,
+      rodada,
       errors,
       avisos
     });
 
   } catch (error) {
+    [standings, rodada] = await extras;
     return res.status(500).json({
       success: false,
       error: error.message || "Erro ao carregar dados do futebol",
       matches,
       standings,
+      rodada,
       errors,
       avisos
     });

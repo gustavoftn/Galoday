@@ -6,7 +6,7 @@ license: Apache-2.0. Adapted from Anthropic's frontend-design plugin; complete t
 
 # Frontend Design: Galo Day edition
 
-Galo Day (GALO DAY.) is a match calendar for fans of Clube Atlético Mineiro: fixtures, results, standings and performance per competition, in Brazilian Portuguese. It is a static site (`index.html`, `style.css`, `script.js`, `theme.js`) on Vercel, with serverless functions in `api/` pulling data from ESPN and Supabase.
+Galo Day (GALO DAY.) is a match calendar for fans of Clube Atlético Mineiro: fixtures, results, standings and performance per competition, in Brazilian Portuguese. It is a static site (`index.html`, `style.css`, `script.js`) on Vercel, with serverless functions in `api/` pulling data from ESPN and Supabase.
 
 You are not inventing an identity here: the brand exists. Your job is to extend it so every new screen looks like it was always part of the site, while keeping the design discipline of the original plugin (the second half of this file). **When the brand rules below conflict with the general guidance, the brand rules win.** When the person's own request conflicts with either, the request wins.
 
@@ -16,35 +16,35 @@ Atleticanos checking "when is the next game, against whom, on which competition,
 
 ## Brand tokens
 
-Always use the CSS custom properties from `style.css`; never hard-code a new grey. Dark is the default theme. Light theme overrides live under `html[data-theme="light"]`, and every new component needs both.
+Always use the CSS custom properties from `style.css`; never hard-code a new grey. The site is dark only: the light theme and its toggle were removed in December 2026, so don't add `data-theme` overrides or a theme switch back.
 
-| Token | Dark | Light | Use |
-|---|---|---|---|
-| `--bg` | `#101010` | `#f5f3f1` | page background |
-| `--panel` | `#181818` | `#ffffff` | cards, panels |
-| `--panel-2` | `#202020` | `#f1eeec` | inputs, secondary surfaces |
-| `--line` | `#2c2c2c` | `#e2dedb` | borders, dividers |
-| `--text` | `#f4f4f4` | `#1a1a1a` | primary text |
-| `--muted` | `#969696` | `#6a6a6a` | secondary text, labels |
-| `--red` | `#d71920` | `#d71920` | the one brand accent |
-| `--red-dark` | `#8f1117` | `#8f1117` | pressed state, red text on light |
-| `--green` | `#31b36b` | `#31b36b` | connection / "live" dot only |
+| Token | Value | Use |
+|---|---|---|
+| `--bg` | `#101010` | page background |
+| `--panel` | `#181818` | cards, panels |
+| `--panel-2` | `#202020` | inputs, secondary surfaces |
+| `--line` | `#2c2c2c` | borders, dividers |
+| `--text` | `#f4f4f4` | primary text |
+| `--muted` | `#969696` | secondary text, labels |
+| `--red` | `#d71920` | the one brand accent |
+| `--red-dark` | `#8f1117` | pressed state |
+| `--green` | `#31b36b` | connection / "live" dot only |
 
-The club is alvinegro: **black and white carry the identity**, red is the Galo Day accent. Spend red sparingly and on meaning, not decoration: the brand dot in "GALO DAY.", "Galo" in the h1, days with a match in the calendar, hover border on controls, the primary action. If a screen has red in more than two or three places, take some out. The active nav state uses a white inset bar (black in light theme), not red.
+The club is alvinegro: **black and white carry the identity**, red is the Galo Day accent. Spend red sparingly and on meaning, not decoration: the brand dot in "GALO DAY.", "Galo" in the h1, hover border on controls, the primary action. If a screen has red in more than two or three places, take some out. Calendar days with a match show the opponent crest (or a 3-letter abbreviation) plus the score or time, with a 3px bottom bar in the result color (grey `--muted` for upcoming); today is a white filled circle on the day number. No red dots. The active nav state is bold text with a 2px white underline, not red.
 
 ### Match-result colors (semantic, never decorative)
 
-| Result | Border / bar | Text on dark | Text on light | Label |
-|---|---|---|---|---|
-| Win | `#22c55e` | `#4ade80` | `#15803d` | Vitória |
-| Draw | `#eab308` | `#facc15` | `#a16207` | Empate |
-| Loss | `#ef4444` | `#f87171` | `#b91c1c` | Derrota |
+| Result | Border / bar | Text | Label |
+|---|---|---|---|
+| Win | `#22c55e` | `#4ade80` | Vitória |
+| Draw | `#eab308` | `#facc15` | Empate |
+| Loss | `#ef4444` | `#f87171` | Derrota |
 
-Results are shown with a 4px left border on the match row/card plus a pill badge at 15% alpha of the same hue. Never use these three colors for anything other than results or performance tiers, and never rely on color alone: the word (Vitória/Empate/Derrota) or the score is always present. In CSS use the tokens `--win`, `--draw`, `--loss` (borders, bars) and `--win-text`, `--draw-text`, `--loss-text` (text); they switch between the dark and light values above on their own. Inside the black next-match block, use the dark-theme text values in both themes.
+Results are shown with a 4px left border on the match row/card plus a pill badge at 15% alpha of the same hue. Never use these three colors for anything other than results or performance tiers, and never rely on color alone: the word (Vitória/Empate/Derrota) or the score is always present. In CSS use the tokens `--win`, `--draw`, `--loss` (borders, bars) and `--win-text`, `--draw-text`, `--loss-text` (text).
 
 ### Extended tokens
 
-Besides the table above, `style.css` defines `--panel-3` (calendar days, inner rows), `--sidebar`, `--hover` (hover and active backgrounds), `--line-2` (borders of inputs and buttons), `--text-2` (secondary strong text), `--muted-2` (tertiary text), `--scheduled` / `--scheduled-text`, and `--notice-bg` / `--notice-line` / `--notice-text`. Use them in new rules instead of writing a light-theme override; an override is only for something that genuinely differs between themes.
+Besides the table above, `style.css` defines `--panel-3` (calendar days, inner rows), `--sidebar` (top bar and bottom tab bar background), `--hover` (hover and active backgrounds), `--line-2` (borders of inputs and buttons), `--text-2` (secondary strong text), `--muted-2` (tertiary text), `--scheduled` / `--scheduled-text`, and `--notice-bg` / `--notice-line` / `--notice-text`. Use them in new rules instead of new hex values.
 
 ## Typography
 
@@ -60,9 +60,10 @@ Besides the table above, `style.css` defines `--panel-3` (calendar days, inner r
 - Borders do the structural work: 1px `--line`. Shadows are rare (the red primary button glow `0 7px 18px #d719202b` is the only notable one).
 - Brand mark: a "G" in Manrope 800 inside a 2px outlined rounded square, `transform: skew(-5deg)`. The slight forward lean is the brand's only gesture of motion; you may reuse that skew for one emphatic element per screen, not more.
 - Team crests sit in circles. `escudo.png` is the Atlético crest; use it as an image, never redraw or recolor it.
-- The black next-match block with the skewed alvinegro stripes at the top of the page is the site's one memorable element. Don't create a second one; new views use plain panels.
-- Page background: wide vertical bands, 140px each, at about 2% contrast in the dark theme and 5.5% in the light theme, like the mowing stripes of a pitch (a `repeating-linear-gradient` on `body` in `style.css`); in the light theme the page base is `#ebe8e5` so the white panels stand out. Keep the bands wide and nearly invisible. Never put drawings, thin lines or detailed patterns behind text: an earlier pitch-line background was removed because it hurt readability.
-- Layout: sticky 240px sidebar + main column (max 1600px, padding 38px 46px). Below 720px the sidebar becomes a top block and the four views become a tab bar fixed to the bottom of the screen (icon above label), respecting the iPhone safe area. Every new view must work at 360px wide.
+- The next match is shown as an all-black ticket at the top of the page: the match on the left, a stub with date, time, venue and a white striped barcode on the right (below on mobile), split by a dashed perforation with half-circle notches. No white stub: an earlier version with a white stub was rejected. It is the site's one memorable element. Don't create a second one; new views use plain panels.
+- Page background: wide vertical bands, 140px each, at about 2% contrast, like the mowing stripes of a pitch (a `repeating-linear-gradient` on `body` in `style.css`). Keep the bands wide and nearly invisible. Never put drawings, thin lines or detailed patterns behind text: an earlier pitch-line background was removed because it hurt readability.
+- Layout: a sticky top bar (brand, the four view tabs, connection status) over the main column (max 1600px, padding 38px 46px). The connection status shows only while loading or on error. At 900px and below the four views become a tab bar fixed to the bottom of the screen (icon above label), respecting the iPhone safe area. Every new view must work at 360px wide.
+- Standings: zones (Libertadores, Pré-Libertadores, Sul-Americana, Rebaixamento) are marked by a 3px bar beside the position, in white and grey styles explained by a legend, never in red or result colors. Atlético's row is highlighted in neutral grey, not red. The zone ranges live in `ZONAS` in `script.js`; check them every season.
 - Icons: the nav uses inline SVGs from a 640×640 viewBox, filled with `currentColor`. Follow that; don't add an icon library.
 
 ## Writing (pt-BR)
@@ -77,12 +78,11 @@ Besides the table above, `style.css` defines `--panel-3` (calendar days, inner r
 
 ## Before you ship a Galo Day change
 
-1. Both themes checked (toggle with the ☾/☀ button or set `data-theme` on `<html>`).
-2. 360px mobile and desktop checked; take screenshots if you can.
-3. Visible keyboard focus on every new control, and `prefers-reduced-motion` respected.
-4. Contrast of text on `--panel` meets WCAG AA in both themes; result colors use the darker light-theme variants on white.
-5. Red used only where it means something; result colors only for results.
-6. Copy is pt-BR, consistent with existing labels.
+1. 360px mobile and desktop checked; take screenshots if you can.
+2. Visible keyboard focus on every new control, and `prefers-reduced-motion` respected.
+3. Contrast of text on `--panel` meets WCAG AA.
+4. Red used only where it means something; result colors only for results.
+5. Copy is pt-BR, consistent with existing labels.
 
 ---
 
