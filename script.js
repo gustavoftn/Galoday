@@ -919,42 +919,82 @@ $("#statusFilter").addEventListener("change",e=>{state.status=e.target.value;ren
 loadMatches();
 
 // ---------- Animação de entrada (sem som) ----------
-// Mesma linguagem do bloco "Próximo jogo": fundo preto, listras alvinegras inclinadas e o logo.
+// Novo visual: as faixas do gramado são cortadas uma a uma, o logo se monta no centro
+// e voa para o seu lugar na barra do topo, revelando o menu.
 (function intro(){
   // Mostra uma vez por sessão
   if(sessionStorage.getItem("intro_visto")) return;
   // Quem desativou animações no sistema vai direto para o calendário
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const marca = document.querySelector(".site-header .brand");
+  if(!marca) return;
   sessionStorage.setItem("intro_visto", "1");
 
   const el = document.createElement("div");
   el.id = "intro";
   el.setAttribute("aria-hidden", "true");
-  el.innerHTML = `
-    <div class="intro-body">
-      <div class="intro-brand">
-        <div class="intro-mark">G</div>
-        <div class="intro-name">${"GALO DAY".split("").map((l, i) =>
-          l === " " ? `<span class="intro-space"></span>` : `<span style="animation-delay:${0.5 + i * 0.06}s">${l}</span>`).join("")}<i>.</i></div>
-      </div>
-      <p class="intro-sub">Calendário de jogos do Atlético-MG</p>
-    </div>
-    <div class="intro-stripes"></div>`;
+
+  // Faixas do gramado: mesmas posições e largura (140px) do fundo da página.
+  // Cada passada do cortador vai num sentido: uma desce, a outra sobe.
+  const gramado = document.createElement("div");
+  gramado.className = "intro-gramado";
+  const total = Math.ceil(window.innerWidth / 280);
+  for(let k = 0; k < total; k++){
+    const f = document.createElement("i");
+    f.style.left = (k * 280) + "px";
+    f.style.animationDelay = (k * 0.07) + "s";
+    if(k % 2) f.classList.add("sobe");
+    gramado.appendChild(f);
+  }
+  el.appendChild(gramado);
+
+  // Logo: cópia exata da marca da barra do topo, ampliada no centro da tela
+  const logo = marca.cloneNode(true);
+  logo.removeAttribute("href");
+  logo.className = "brand intro-logo";
+  const nome = logo.querySelector("strong");
+  nome.innerHTML = "GALO DAY".split("").map((l, i) =>
+    l === " " ? `<span class="intro-espaco"> </span>` : `<span class="intro-letra" style="animation-delay:${0.75 + i * 0.05}s">${l}</span>`).join("") +
+    `<span class="brand-dot intro-ponto">.</span>`;
+  const g = logo.querySelector(".brand-mark");
+  g.insertAdjacentHTML("beforeend",
+    `<svg class="intro-contorno" viewBox="0 0 42 42"><rect x="1" y="1" width="40" height="40" rx="9" pathLength="100"/></svg>`);
+  el.appendChild(logo);
+
   document.body.appendChild(el);
   document.body.style.overflow = "hidden";
+  document.body.classList.add("intro-ativa");
+
+  // Coloca o logo exatamente onde está a marca e calcula o deslocamento até o centro
+  function posicionar(){
+    const r = marca.getBoundingClientRect();
+    logo.style.left = r.left + "px";
+    logo.style.top = r.top + "px";
+    return r;
+  }
+  const r = posicionar();
+  const escala = Math.min(2.6, (window.innerWidth * 0.82) / r.width);
+  const dx = window.innerWidth / 2 - (r.left + r.width / 2);
+  const dy = window.innerHeight / 2 - (r.top + r.height / 2);
+  logo.style.transform = `translate(${dx}px,${dy}px) scale(${escala})`;
 
   let fechado = false;
   function fechar(){
     if(fechado) return;
     fechado = true;
+    posicionar(); // a fonte pode ter carregado e mudado a largura
     el.classList.add("sair");
+    logo.style.transform = "none";
+    document.body.classList.add("intro-revela");
     setTimeout(() => {
       el.remove();
       document.body.style.overflow = "";
-    }, 700);
+      document.body.classList.remove("intro-ativa");
+      setTimeout(() => document.body.classList.remove("intro-revela"), 700);
+    }, 750);
   }
 
-  setTimeout(fechar, 2600);             // fecha sozinha
+  setTimeout(fechar, 2300);             // fecha sozinha
   el.addEventListener("click", fechar); // ou ao clicar
   document.addEventListener("keydown", e => { if(e.key === "Escape") fechar(); });
 })();
