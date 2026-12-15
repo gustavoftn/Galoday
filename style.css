@@ -232,44 +232,39 @@ body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1
 }
 
 
-/* Animação de entrada (montada pelo script.js): gramado sendo cortado, logo voando para a barra do topo */
-#intro{position:fixed;inset:0;z-index:9999;background:var(--bg);overflow:hidden;cursor:pointer;
-  transition:background-color .6s .15s ease}
-#intro.sair{background-color:transparent;pointer-events:none}
-.intro-gramado{position:absolute;inset:0;transition:opacity .6s .15s ease}
-#intro.sair .intro-gramado{opacity:0}
-/* Faixas mais visíveis que as do fundo (.022) enquanto são cortadas */
-.intro-gramado i{position:absolute;top:0;bottom:0;width:140px;background:rgba(255,255,255,.05);
-  transform:scaleY(0);transform-origin:50% 0;animation:introCorte .7s cubic-bezier(.6,0,.2,1) forwards}
-.intro-gramado i.sobe{transform-origin:50% 100%}
-.intro-logo{position:fixed;margin:0;z-index:1;transform-origin:50% 50%;
-  transition:transform .75s cubic-bezier(.7,0,.2,1)}
-.intro-logo .brand-mark{position:relative;border-color:transparent;color:transparent;animation:introG .3s .7s ease forwards}
-.intro-contorno{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);overflow:visible}
-.intro-contorno rect{fill:none;stroke:var(--text);stroke-width:2;stroke-dasharray:100;stroke-dashoffset:100;
-  animation:introTraco .6s .25s cubic-bezier(.5,0,.2,1) forwards}
-.intro-logo strong{display:inline-flex;overflow:hidden}
+/* Animação de entrada (montada pelo script.js): ingresso rasgado na catraca */
+#intro{position:fixed;inset:0;z-index:9999;background:var(--bg);display:grid;place-items:center;cursor:pointer;overflow:hidden;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 140px,transparent 140px 280px);transition:opacity .45s .45s ease}
+#intro.sair{opacity:0;pointer-events:none}
+.ing{--notch:12px;display:grid;grid-template-columns:1fr 150px;width:min(600px,90vw);min-height:170px;color:#fff;
+  opacity:0;transform:translateY(40px) rotate(-2deg);animation:ingEntra .6s .1s cubic-bezier(.2,.8,.2,1) forwards}
+.ing-main,.ing-stub{background:#000;box-shadow:inset 0 0 0 1px #2e2e2e;position:relative}
+.ing-main{border-radius:14px 0 0 14px;display:flex;align-items:center;gap:18px;padding:28px 30px;
+  -webkit-mask:radial-gradient(circle var(--notch) at 100% 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle var(--notch) at 100% 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle var(--notch) at 100% 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle var(--notch) at 100% 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.ing-stub{border-radius:0 14px 14px 0;border-left:2px dashed #3a3a3a;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px 20px;
+  -webkit-mask:radial-gradient(circle var(--notch) at 0 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle var(--notch) at 0 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle var(--notch) at 0 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle var(--notch) at 0 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+  transform-origin:0 100%}
+.ing .brand-mark{width:64px;height:64px;font-size:34px;border-width:3px;border-radius:15px;flex-shrink:0;border-color:#fff}
+.ing-nome{display:inline-flex;overflow:hidden;font:800 clamp(28px,5vw,40px) Manrope;letter-spacing:1.5px}
+.ing small{display:block;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.06em;margin-top:4px;opacity:0;animation:introFade .4s 1s forwards}
+.ing-barras{height:44px;background:repeating-linear-gradient(90deg,#fff 0 2px,#0000 2px 4px,#fff 4px 7px,#0000 7px 9px,#fff 9px 10px,#0000 10px 13px,#fff 13px 16px,#0000 16px 19px);
+  clip-path:inset(0 100% 0 0);animation:ingBarras .6s .8s cubic-bezier(.5,0,.2,1) forwards}
 .intro-espaco{white-space:pre}
 .intro-letra{display:inline-block;transform:translateY(110%);animation:introSobe .5s cubic-bezier(.2,.8,.2,1) forwards}
-.intro-ponto{display:inline-block;opacity:0;transform:scale(0);animation:introPonto .35s 1.2s cubic-bezier(.2,.9,.3,1.6) forwards}
-.intro-logo small{opacity:0;animation:introFade .45s 1.3s forwards}
-/* A marca real fica escondida enquanto o logo da animação ocupa o lugar dela */
-body.intro-ativa .site-header .brand{visibility:hidden}
-/* Abas do menu entram uma a uma quando o logo chega */
-body.intro-revela .top-nav .nav-item{animation:introAba .45s cubic-bezier(.2,.8,.2,1) both}
-body.intro-revela .top-nav .nav-item:nth-child(2){animation-delay:.06s}
-body.intro-revela .top-nav .nav-item:nth-child(3){animation-delay:.12s}
-body.intro-revela .top-nav .nav-item:nth-child(4){animation-delay:.18s}
-@keyframes introCorte{to{transform:scaleY(1)}}
-@keyframes introTraco{to{stroke-dashoffset:0}}
-@keyframes introG{to{color:var(--text)}}
+.ing-ponto{display:inline-block;opacity:0;transform:scale(0);animation:introPonto .35s 1s cubic-bezier(.2,.9,.3,1.6) forwards}
+/* Saída: o canhoto é destacado e cai; o ingresso segue para dentro */
+#intro.sair .ing-stub{animation:ingRasga .7s cubic-bezier(.5,0,.8,.6) forwards}
+#intro.sair .ing-main{animation:ingSegue .6s .25s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes ingEntra{to{opacity:1;transform:none}}
+@keyframes ingBarras{to{clip-path:inset(0 0 0 0)}}
+@keyframes ingRasga{0%{transform:none}25%{transform:translate(6px,-2px) rotate(4deg)}100%{transform:translate(60px,110vh) rotate(28deg)}}
+@keyframes ingSegue{to{transform:scale(.92);opacity:0}}
 @keyframes introSobe{to{transform:none}}
 @keyframes introPonto{to{opacity:1;transform:none}}
 @keyframes introFade{to{opacity:1}}
-@keyframes introAba{from{opacity:0;transform:translateY(-8px)}}
-@media (max-width:900px){
-  @keyframes introAba{from{opacity:0;transform:translateY(10px)}}
-}
+@media (max-width:560px){.ing{grid-template-columns:1fr 92px}.ing-main{padding:20px 16px;gap:12px}.ing .brand-mark{width:46px;height:46px;font-size:24px;border-radius:11px}.ing-stub{padding:16px 12px}}
 
 /* ===== Próximo jogo em forma de ingresso, todo preto ===== */
 /* Contorno com sombra interna: os recortes (filhos) pintam por cima e interrompem a linha, como um furo */
