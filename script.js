@@ -987,7 +987,7 @@ buildModal();
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
 $("#icsBtn").addEventListener("click",downloadIcs);
 $("#seasonBtn").addEventListener("click",()=>setView("performance"));
-// Assinatura da agenda: webcal:// faz o celular e o computador abrirem o app de agenda e
+// Sincronizar com o calendário: webcal:// faz o celular e o computador abrirem o app de agenda e
 // atualizarem os jogos sozinhos (o arquivo vem de api/agenda.js)
 $("#icsSub").href=`webcal://${location.host}/api/agenda`;
 // Filtros: no celular ficam recolhidos atrás de um botão
