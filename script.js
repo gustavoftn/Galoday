@@ -125,9 +125,14 @@ async function loadManualMatches(){
   });
 }
 
-// Como o Galo joga no máximo uma vez por dia, a data basta para detectar duplicados
+// Mesmo jogo nas duas fontes = mesma data e mesmo adversário (as 4 primeiras letras do nome,
+// porque a ESPN e o cadastro escrevem nomes de jeitos diferentes, ex.: "América-MG" e "América Mineiro")
+// "atle" fica de fora para não depender de como o Galo foi escrito no cadastro ("Atlético", "Atlético-MG"…).
 function matchIdentity(m){
-  return matchDate(m);
+  const adv = [m.homeTeam, m.awayTeam]
+    .map(t => normalizeName(t?.name || t?.shortName).replace(/[^a-z]/g,"").slice(0,4))
+    .filter(n => n && n !== "atle").sort().join("-");
+  return `${matchDate(m)}-${adv}`;
 }
 
 async function loadMatches({ silent = false } = {}){
@@ -190,20 +195,30 @@ function renderAll(){
 }
 
 
+// Posição do Galo no Brasileirão e se a temporada já terminou (todos com 38 jogos)
+function galoNaTabela(){
+  const list = state.standings || [];
+  const g = list.find(c => isGalo({ name: c.name }));
+  const encerrado = list.length === 20 && list.every(c => c.played >= 38);
+  return g ? { ...g, pos: Number(g.rank) || list.indexOf(g) + 1, encerrado } : null;
+}
+
 function renderSummary(){
-  // Próximo e último jogo ignoram os filtros; só os contadores abaixo seguem os filtros
-  const ms=visibleMatches();
+  // Próximo e último jogo ignoram os filtros
   const now=Date.now();
   const next=state.matches.find(m=>isUpcoming(m,now));
   const last=[...state.matches].reverse().find(m=>m.status==="FINISHED" && resultOf(m));
   const teams=$("#nextMatchTeams"), meta=$("#nextMatchMeta"), when=$("#nextMatchWhen");
+  const tabela=galoNaTabela();
+  const fimDeTemporada=!next && state.loaded && !state.loadFailed && !!tabela?.encerrado;
   teams.classList.toggle("is-message", !next);
   const label=$("#nextMatchLabel"), liveNow=!!next && isLive(next);
-  label.textContent=liveNow?"Ao vivo":"Próximo jogo";
+  label.textContent=liveNow?"Ao vivo":fimDeTemporada?"Fim de temporada":"Próximo jogo";
   label.classList.toggle("is-live", liveNow);
   when.textContent="";
   // Canhoto do ingresso (data, horário e local) só aparece quando há jogo
   $("#ticket").classList.toggle("has-stub", !!next);
+  $("#seasonBtn").classList.toggle("hidden", !fimDeTemporada);
   if(next){
     const live=isLive(next), sc=next.score?.fullTime;
     const placar=live && sc?.home!=null && sc?.away!=null ? `${sc.home} x ${sc.away}` : "x";
@@ -218,21 +233,50 @@ function renderSummary(){
   }else if(state.loadFailed){
     teams.textContent="Não foi possível carregar os jogos";
     meta.textContent="Recarregue a página em alguns minutos.";
+  }else if(fimDeTemporada){
+    // Entre o último jogo do ano e o primeiro do seguinte: resumo da temporada
+    const ano=last ? localDate(last.utcDate,{year:"numeric"}) : "";
+    const doAno=state.matches.filter(m=>resultOf(m) && localDate(m.utcDate,{year:"numeric"})===ano);
+    const n={win:0,draw:0,loss:0}; doAno.forEach(m=>n[resultOf(m)]++);
+    const pct=doAno.length ? Math.round((n.win*3+n.draw)/(doAno.length*3)*100) : 0;
+    teams.textContent=`Temporada ${ano} encerrada`;
+    meta.textContent=`O Galo terminou o Brasileirão em ${tabela.pos}º lugar, com ${tabela.points} pontos.`;
+    when.textContent=doAno.length ? `No ano: ${doAno.length} jogos, ${n.win}V ${n.draw}E ${n.loss}D, ${pct}% de aproveitamento. O próximo jogo aparece aqui assim que for marcado.` : "";
   }else if(state.loaded){
     teams.textContent="Nenhum jogo marcado";
     meta.textContent="Os próximos jogos aparecem aqui assim que forem divulgados.";
   }
-  if(state.loadFailed){
-    $("#totalMatches").textContent="—"; $("#totalMatchesNote").textContent="Sem dados no momento";
-    $("#competitionCount").textContent="—"; $("#competitionNote").textContent="Sem dados no momento";
-    return;
-  }
-  renderLastMatch(last);
+  const temAgenda=state.loaded && !state.loadFailed;
+  $("#icsSub").classList.toggle("hidden", !temAgenda);
   $("#icsBtn").classList.toggle("hidden", !state.matches.some(m=>isUpcoming(m)));
-  $("#totalMatches").textContent=ms.length;
-  $("#totalMatchesNote").textContent="Na faixa de datas consultada";
-  $("#competitionCount").textContent=new Set(ms.map(m=>m.competition?.code||m.competition?.name).filter(Boolean)).size;
-  $("#competitionNote").textContent="Competições identificadas";
+  renderLastMatch(state.loadFailed ? null : last);
+  renderForm(tabela);
+}
+
+// Cartões: últimos 5 resultados e posição no Brasileirão
+function renderForm(tabela){
+  const dots=$("#formDots"), note=$("#formNote");
+  const jogos=state.matches.filter(resultOf).slice(-5);
+  if(!jogos.length){
+    dots.innerHTML="";
+    note.textContent=state.loadFailed ? "Sem dados no momento" : state.loaded ? "Ainda sem jogos finalizados" : "Carregando…";
+  }else{
+    const n={win:0,draw:0,loss:0};
+    dots.innerHTML=jogos.map(m=>{
+      const r=resultOf(m), s=m.score.fullTime; n[r]++;
+      const jogo=`${teamName(m.homeTeam)} ${s.home} x ${s.away} ${teamName(m.awayTeam)}`;
+      const dia=localDate(m.utcDate,{day:"2-digit",month:"2-digit"});
+      return `<li class="perf-dot ${r}" title="${esc(`${jogo} · ${dia}`)}"><span aria-hidden="true">${{win:"V",draw:"E",loss:"D"}[r]}</span><span class="sr-only">${esc(`${resultLabel[r]}: ${jogo}, ${dia}`)}</span></li>`;
+    }).join("");
+    note.textContent=`${n.win} ${n.win===1?"vitória":"vitórias"}, ${n.draw} ${n.draw===1?"empate":"empates"}, ${n.loss} ${n.loss===1?"derrota":"derrotas"}`;
+  }
+  if(tabela){
+    $("#tablePos").textContent=`${tabela.pos}º`;
+    $("#tableNote").textContent=`${tabela.points} pontos em ${tabela.played} jogos${tabela.encerrado?", posição final":""}`;
+  }else{
+    $("#tablePos").textContent="—";
+    $("#tableNote").textContent=state.loaded ? "Tabela ainda não publicada" : "Posição na tabela";
+  }
 }
 
 // "Hoje às 16h00", "Amanhã às 21h30", "Em 3 dias", "Ao vivo agora"
@@ -244,7 +288,8 @@ function countdown(m){
   const days=Math.round((key(matchDate(m))-key(localDateKey(new Date().toISOString())))/dayMs);
   if(days<=0) return `Hoje às ${hora}`;
   if(days===1) return `Amanhã às ${hora}`;
-  return `Em ${days} dias`;
+  const dia=localDate(m.utcDate,{weekday:"short"}).replace(".","");
+  return `Em ${days} dias · ${dia}, ${hora}`;
 }
 
 function renderLastMatch(last){
@@ -295,10 +340,19 @@ function renderCompetitionFilter(){
 // Calendário: sempre abre no mês de hoje; cada dia com jogo mostra o adversário e o placar ou horário
 const keyOf = (d) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
 const sigla = (t) => normalizeName(teamName(t)).replace(/[^a-z]/g,"").slice(0,3).toUpperCase() || "?";
+// Os escudos da ESPN vêm com 500 px; o "combiner" da ESPN devolve a imagem já reduzida.
+// Se a versão reduzida falhar, a imagem volta para o endereço original.
+function crestImg(url, size = 64, cls = ""){
+  if(!url) return "";
+  const m = String(url).match(/^https:\/\/a\.espncdn\.com(\/i\/teamlogos\/[\w\/.-]+\.png)$/);
+  const src = m ? `https://a.espncdn.com/combiner/i?img=${m[1]}&w=${size}&h=${size}` : url;
+  const volta = m ? ` onerror="this.onerror=null;this.src='${esc(url)}'"` : "";
+  return `<img${cls ? ` class="${cls}"` : ""} src="${esc(src)}" alt="" loading="lazy"${volta}>`;
+}
 function crestHtml(t, cls){
   const src = t?.crest || (isGalo(t) ? "escudo.png" : "");
   return src
-    ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy">`
+    ? crestImg(src, 64, cls)
     : `<span class="${cls} is-text" aria-hidden="true">${esc(sigla(t))}</span>`;
 }
 function placarOuHora(m){
@@ -365,7 +419,7 @@ function listRow(m){
   const mes = localDate(m.utcDate, { month: "short" }).replace(".", "");
   const sem = localDate(m.utcDate, { weekday: "short" }).replace(".", "");
   const time = (t, lado) => {
-    const crest = t?.crest ? `<img src="${esc(t.crest)}" alt="" loading="lazy">` : "";
+    const crest = crestImg(t?.crest, 48);
     const nome = `<span>${esc(teamName(t))}</span>`;
     return `<span class="lt ${lado}${isGalo(t) ? " is-galo" : ""}">${lado === "home" ? nome + crest : crest + nome}</span>`;
   };
@@ -550,7 +604,7 @@ function renderStandings(){
     // Linha mais forte onde uma zona acaba e outra começa
     const proxima = list[i + 1] ? zonaDe(c.pos + 1, list.length) : zona;
     const corte = proxima !== zona ? " zone-end" : "";
-    const crest = c.crest ? `<img src="${esc(c.crest)}" alt="" loading="lazy">` : "";
+    const crest = crestImg(c.crest, 48);
     const pct = c.played ? Math.round(c.points / (c.played * 3) * 100) : 0;
     const sg = c.goalDifference > 0 ? `+${c.goalDifference}` : c.goalDifference;
     const mov = c.delta
@@ -590,7 +644,7 @@ function renderSimulator(){
     box.innerHTML = `<p class="empty-state">Não há jogos do Brasileirão marcados para simular agora. O simulador volta quando a próxima rodada for divulgada.</p>`;
     return;
   }
-  const lado = (t) => `${t.crest ? `<img src="${esc(t.crest)}" alt="" loading="lazy">` : ""}<span>${esc(t.shortName || t.name || "A definir")}</span>`;
+  const lado = (t) => `${crestImg(t.crest, 48)}<span>${esc(t.shortName || t.name || "A definir")}</span>`;
   box.innerHTML = abertos.map(m => {
     const g = state.sim.get(m.id) || [];
     const quando = `${localDate(m.utcDate, { weekday: "short", day: "2-digit", month: "2-digit" }).replace(/\./g, "")} · ${localTime(m.utcDate)}`;
@@ -635,8 +689,14 @@ function buildModal(){
 }
 
 function closeModal(){
+  const aberto = currentModalId;
   currentModalId = null;
   $("#matchModal")?.classList.add("hidden");
+  if(aberto && location.hash.startsWith("#jogo/")){
+    // Aberto por clique: volta no histórico. Aberto por link: troca o endereço pelo da aba atual.
+    if(history.state?.jogo) history.back();
+    else history.replaceState(null, "", HASH_DA_ABA[state.view]);
+  }
 }
 
 // Linha tática a partir da posição ESPN (0=GK … 5=ataque)
@@ -811,7 +871,7 @@ function lineupSection(m, det, loading){
 function modalHTML(m, det, loading){
   const h = m.homeTeam, a = m.awayTeam, s = m.score?.fullTime;
   const has = s?.home != null && s?.away != null, r = resultOf(m);
-  const crest = (t) => t?.crest ? `<img class="modal-crest" src="${esc(t.crest)}" alt="">` : "";
+  const crest = (t) => crestImg(t?.crest, 128, "modal-crest");
   const local = [det?.venue?.name || m.venue, det?.venue?.city].filter(Boolean).join(" · ");
   const canais = (det?.broadcasts?.length ? det.broadcasts : m.broadcasts) || [];
   const dataTxt = localDate(m.utcDate, {weekday:"long", day:"2-digit", month:"long", year:"numeric"});
@@ -849,9 +909,11 @@ async function fetchMatchDetails(m){
   return det;
 }
 
-async function openMatch(id){
+async function openMatch(id, { fromUrl = false } = {}){
   const m = state.matches.find(x => x.id === id);
   if(!m) return;
+  // Cada jogo aberto ganha um endereço (#jogo/ID): dá para compartilhar, e o Voltar fecha a janela
+  if(!fromUrl && location.hash !== `#jogo/${id}`){ history.pushState({ jogo: true }, "", `#jogo/${id}`); }
   currentModalId = id;
   $("#matchModal").classList.remove("hidden");
   const body = $("#modalBody");
@@ -882,23 +944,61 @@ document.addEventListener("keydown", e => {
 });
 
 // ---------- Trocar de aba ----------
-function setView(view){
+// Cada aba tem um endereço (#classificacao etc.), para o Voltar do celular e para compartilhar
+const HASH_DA_ABA = { calendar: "#calendario", list: "#jogos", standings: "#classificacao", performance: "#aproveitamento" };
+const ABA_DO_HASH = Object.fromEntries(Object.entries(HASH_DA_ABA).map(([v, h]) => [h, v]));
+
+function setView(view, { fromUrl = false } = {}){
+  if(!HASH_DA_ABA[view]) view = "calendar";
+  const mudou = state.view !== view;
   state.view=view;
   $("#calendarView").classList.toggle("hidden",view!=="calendar");
   $("#listView").classList.toggle("hidden",view!=="list");
   $("#standingsView").classList.toggle("hidden",view!=="standings");
   $("#performanceView").classList.toggle("hidden",view!=="performance");
-  document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+  document.querySelectorAll("[data-view]").forEach(b=>{
+    const on=b.dataset.view===view;
+    b.classList.toggle("active",on);
+    if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
+  });
   if(view==="standings") renderStandings();
   if(view==="performance") renderPerformance();
-  window.scrollTo({top:0});
+  if(!fromUrl && location.hash !== HASH_DA_ABA[view]) history.pushState(null, "", HASH_DA_ABA[view]);
+  if(mudou) window.scrollTo({top:0});
 }
+
+// Lê o endereço: #classificacao abre a aba; #jogo/ID abre o jogo (depois que os jogos carregam)
+function applyHash(){
+  const h = decodeURIComponent(location.hash);
+  if(h.startsWith("#jogo/")){
+    const id = h.slice(6);
+    if(!state.loaded) return;
+    if(currentModalId !== id) openMatch(id, { fromUrl: true });
+    return;
+  }
+  if(currentModalId){ currentModalId = null; $("#matchModal")?.classList.add("hidden"); }
+  setView(ABA_DO_HASH[h] || "calendar", { fromUrl: true });
+}
+window.addEventListener("popstate", applyHash);
 
 // ---------- Inicialização ----------
 buildModal();
 
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
 $("#icsBtn").addEventListener("click",downloadIcs);
+$("#seasonBtn").addEventListener("click",()=>setView("performance"));
+// Sincronizar com o calendário: webcal:// faz o celular e o computador abrirem o app de agenda e
+// atualizarem os jogos sozinhos (o arquivo vem de api/agenda.js)
+$("#icsSub").href=`webcal://${location.host}/api/agenda`;
+// Filtros: no celular ficam recolhidos atrás de um botão
+$("#filtersToggle").addEventListener("click",()=>{
+  const aberto=$("#toolbar").classList.toggle("open");
+  $("#filtersToggle").setAttribute("aria-expanded",String(aberto));
+});
+function updateFiltersToggle(){
+  const n=(state.competition!=="all")+(state.status!=="all");
+  $("#filtersToggle").textContent=n?`Filtros (${n})`:"Filtros";
+}
 document.querySelectorAll("[data-list-tab]").forEach(b=>b.addEventListener("click",()=>{state.listTab=b.dataset.listTab;renderList();}));
 $("#simClear").addEventListener("click",()=>{state.sim.clear();renderSimulator();renderStandings();});
 
@@ -913,20 +1013,26 @@ $("#prevMonth").addEventListener("click",()=>{state.month.setMonth(state.month.g
 $("#nextMonth").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()+1);renderCalendar()});
 $("#selectedDayMatches").addEventListener("click",e=>{const b=e.target.closest("[data-jump]");if(!b)return;state.selectedDate=b.dataset.jump;const d=new Date(b.dataset.jump+"T12:00:00");state.month=new Date(d.getFullYear(),d.getMonth(),1);renderCalendar();renderSelectedDay()});
 $("#todayBtn").addEventListener("click",()=>{const now=new Date();state.month=new Date(now.getFullYear(),now.getMonth(),1);state.selectedDate=localDateKey(now.toISOString());renderCalendar();renderSelectedDay()});
-$("#competitionFilter").addEventListener("change",e=>{state.competition=e.target.value;renderAll()});
-$("#statusFilter").addEventListener("change",e=>{state.status=e.target.value;renderAll()});
+$("#competitionFilter").addEventListener("change",e=>{state.competition=e.target.value;updateFiltersToggle();renderAll()});
+$("#statusFilter").addEventListener("change",e=>{state.status=e.target.value;updateFiltersToggle();renderAll()});
 
-loadMatches();
+applyHash();
+loadMatches().then(()=>{ if(location.hash.startsWith("#jogo/")) applyHash(); });
 
 // ---------- Animação de entrada (sem som) ----------
 // Novo visual: um ingresso preto (como o do próximo jogo) aparece sobre as faixas do gramado,
 // o código de barras é impresso e o canhoto é destacado na catraca, liberando a entrada.
 (function intro(){
-  // Mostra uma vez por sessão
-  if(sessionStorage.getItem("intro_visto")) return;
+  // Mostra uma vez por dia (no app instalado, cada abertura seria uma sessão nova)
+  const hoje = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(new Date());
+  let visto = null;
+  try { visto = localStorage.getItem("intro_visto"); } catch(_) {}
+  if(visto === hoje) return;
+  // Quem abre um link direto (um jogo, a classificação) vai direto ao conteúdo
+  if(location.hash && location.hash !== "#") return;
   // Quem desativou animações no sistema vai direto para o calendário
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  sessionStorage.setItem("intro_visto", "1");
+  try { localStorage.setItem("intro_visto", hoje); } catch(_) {}
   const el = document.createElement("div");
   el.id = "intro";
   el.setAttribute("aria-hidden", "true");
