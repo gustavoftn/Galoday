@@ -484,7 +484,10 @@ function renderPerformance(){
   const novo = (name = "") => ({ name, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 });
   const soma = (g, r, gf, gc) => { g.j++; g.gp += gf; g.gc += gc; g[r === "win" ? "v" : r === "draw" ? "e" : "d"]++; };
   const geral = novo("Geral"), casa = novo(), fora = novo(), porComp = new Map();
-  const jogos = state.matches.filter(resultOf); // já em ordem de data
+  // Segue o filtro de competição (a situação não se aplica: só conta jogo finalizado)
+  const filtroComp = state.competition !== "all";
+  const jogos = state.matches.filter(m => resultOf(m) && (!filtroComp || m.competition?.code === state.competition)); // já em ordem de data
+  const nomeComp = filtroComp ? (state.matches.find(m => m.competition?.code === state.competition)?.competition?.name || "") : "";
   jogos.forEach(m => {
     const r = resultOf(m), s = m.score.fullTime, emCasa = isGalo(m.homeTeam);
     const gf = emCasa ? s.home : s.away, gc = emCasa ? s.away : s.home;
@@ -494,7 +497,7 @@ function renderPerformance(){
     if(!porComp.has(k)) porComp.set(k, novo(m.competition?.name || "Outros"));
     soma(porComp.get(k), r, gf, gc);
   });
-  if(!geral.j){ box.innerHTML = '<p class="empty-state">Ainda não há jogos finalizados para calcular o aproveitamento.</p>'; return; }
+  if(!geral.j){ box.innerHTML = `<p class="empty-state">${filtroComp ? "Ainda não há jogos finalizados nesta competição. Mude o filtro de competição." : "Ainda não há jogos finalizados para calcular o aproveitamento."}</p>`; return; }
 
   const pts = g => g.v * 3 + g.e;
   const pct = g => g.j ? pts(g) / (g.j * 3) * 100 : 0;
@@ -511,7 +514,7 @@ function renderPerformance(){
 
   const hero = `<article class="perf-hero">
     <div class="perf-hero-main">
-      <span class="perf-label">Aproveitamento geral</span>
+      <span class="perf-label">${filtroComp ? `Aproveitamento: ${esc(nomeComp)}` : "Aproveitamento geral"}</span>
       <strong>${fmt(geral)}</strong>
       <small>${pts(geral)} de ${geral.j * 3} pontos em ${geral.j} jogos</small>
     </div>
@@ -545,7 +548,7 @@ function renderPerformance(){
     </article>`;
   }).join("");
 
-  box.innerHTML = `${hero}<h3 class="perf-section-title">Por competição</h3><div class="perf-grid">${cards}</div>`;
+  box.innerHTML = filtroComp ? hero : `${hero}<h3 class="perf-section-title">Por competição</h3><div class="perf-grid">${cards}</div>`;
 }
 
 // ---------- Classificação e simulador da rodada ----------
@@ -959,6 +962,9 @@ function setView(view, { fromUrl = false } = {}){
   // O ingresso do próximo jogo e os cartões de resumo ficam só no Calendário (a tela inicial)
   $("#ticket").classList.toggle("only-home-hidden",view!=="calendar");
   document.querySelector(".summary-grid")?.classList.toggle("only-home-hidden",view!=="calendar");
+  // Classificação não usa filtros; no Aproveitamento só a competição faz sentido
+  $("#toolbar").classList.toggle("only-home-hidden",view==="standings");
+  $("#statusFilter").closest("label")?.classList.toggle("only-home-hidden",view==="performance");
   document.querySelectorAll("[data-view]").forEach(b=>{
     const on=b.dataset.view===view;
     b.classList.toggle("active",on);
