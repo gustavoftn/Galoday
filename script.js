@@ -1023,16 +1023,11 @@ loadMatches().then(()=>{ if(location.hash.startsWith("#jogo/")) applyHash(); });
 // Novo visual: um ingresso preto (como o do próximo jogo) aparece sobre as faixas do gramado,
 // o código de barras é impresso e o canhoto é destacado na catraca, liberando a entrada.
 (function intro(){
-  // Mostra uma vez por dia (no app instalado, cada abertura seria uma sessão nova)
-  const hoje = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(new Date());
-  let visto = null;
-  try { visto = localStorage.getItem("intro_visto"); } catch(_) {}
-  if(visto === hoje) return;
+  // Toca em toda abertura do site (um toque pula)
   // Quem abre um link direto (um jogo, a classificação) vai direto ao conteúdo
   if(location.hash && location.hash !== "#") return;
   // Quem desativou animações no sistema vai direto para o calendário
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  try { localStorage.setItem("intro_visto", hoje); } catch(_) {}
   const el = document.createElement("div");
   el.id = "intro";
   el.setAttribute("aria-hidden", "true");
