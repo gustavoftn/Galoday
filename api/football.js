@@ -5,6 +5,7 @@ const LIGAS = [
   { nome: "Copa do Brasil", sigla: "CDB", codigo: "bra.copa_do_brazil" },
   { nome: "Copa Libertadores", sigla: "LIB", codigo: "conmebol.libertadores" },
   { nome: "Copa Sul-Americana", sigla: "SUL", codigo: "conmebol.sudamericana" },
+  { nome: "Campeonato Mineiro", sigla: "MIN", codigo: "bra.camp.mineiro" },
 ];
 
 const norm = (s) =>
