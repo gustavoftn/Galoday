@@ -16,7 +16,7 @@ Atleticanos checking "when is the next game, against whom, on which competition,
 
 ## Brand tokens
 
-Always use the CSS custom properties from `style.css`; never hard-code a new grey. The site has a dark and a light theme. The light one is the `[data-theme="light"]` block near the end of `style.css`; an inline script in `<head>` and `temaDoSite()` in `script.js` set `data-theme` on `<html>` from the header switch (Claro and Escuro, saved in `localStorage` as `tema`; with no saved choice it follows the device). Switching plays a circular reveal from the button (View Transitions) and spins the icon; both respect `prefers-reduced-motion`. When you add a hard-coded color, check it in both themes and add a light override there if needed. The values in the table below are the dark ones.
+Always use the CSS custom properties from `style.css`; never hard-code a new grey. The site has a dark and a light theme. The light one is the `[data-theme="light"]` block near the end of `style.css`; an inline script in `<head>` and `temaDoSite()` in `script.js` set `data-theme` on `<html>` from the header switch (Claro and Escuro, saved in `localStorage` as `tema`; with no saved choice the site is dark, whatever the device theme; Gustavo asked for that in Dec 2026). Switching plays a circular reveal from the button (View Transitions) and spins the icon; both respect `prefers-reduced-motion`. When you add a hard-coded color, check it in both themes and add a light override there if needed. The values in the table below are the dark ones.
 
 | Token | Value | Use |
 |---|---|---|

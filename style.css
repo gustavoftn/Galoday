@@ -560,7 +560,7 @@ body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1
   .summary-dots{gap:4px}
 }
 
-/* ===== Modo claro: ativado pelo data-theme no <html> (sem escolha salva, segue o aparelho) ===== */
+/* ===== Modo claro: ativado pelo data-theme no <html> (sem escolha salva, fica escuro) ===== */
 /* O campo da escalação continua verde nos dois temas */
 :root[data-theme="light"]{color-scheme:light;
     --bg:#f3f3f1;--panel:#ffffff;--panel-2:#f1f1ef;--panel-3:#f8f8f6;--sidebar:#ffffff;--hover:#e6e6e3;--line:#e0e0dc;--line-2:#cfcfca;

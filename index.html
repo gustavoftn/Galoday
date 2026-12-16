@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101010" id="themeColor">
   <script>
-    // Tema escolhido (claro ou escuro; sem escolha, o do aparelho), aplicado antes de pintar a página
+    // Tema escolhido no botão (claro ou escuro; sem escolha, escuro), aplicado antes de pintar a página
     (function(){var t;try{t=localStorage.getItem("tema")}catch(e){}
-      var claro=t==="claro"||(t!=="escuro"&&matchMedia("(prefers-color-scheme: light)").matches);
+      var claro=t==="claro";
       document.documentElement.dataset.theme=claro?"light":"dark";
       document.getElementById("themeColor").content=claro?"#ffffff":"#101010";})();
   </script>
