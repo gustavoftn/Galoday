@@ -596,3 +596,6 @@ html.tema-revela::view-transition-new(root){animation:temaRevela .6s cubic-bezie
 @keyframes temaRevela{from{clip-path:circle(0 at var(--tema-x) var(--tema-y))}to{clip-path:circle(var(--tema-r) at var(--tema-x) var(--tema-y))}}
 html.tema-trocando *,html.tema-trocando *::before,html.tema-trocando *::after{transition:background-color .4s ease,color .4s ease,border-color .4s ease!important}
 @media (prefers-reduced-motion:reduce){.theme-switch button.girar svg{animation:none}}
+
+/* Ingresso e cartões de resumo aparecem só na aba Calendário */
+.only-home-hidden{display:none!important}
