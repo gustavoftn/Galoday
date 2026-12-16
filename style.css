@@ -179,25 +179,25 @@ display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.4);border:2px s
 
 
 /* ===== Próximo jogo ===== */
-.next-match-label{font:700 13px "DM Sans";color:#bdbdbd;margin:0}
-.next-match-label.is-live{color:#fff;display:flex;align-items:center;gap:8px}
+.next-match-label{font:700 13px "DM Sans";color:var(--t-muted);margin:0}
+.next-match-label.is-live{color:var(--t-fg);display:flex;align-items:center;gap:8px}
 .next-match-label.is-live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red);animation:aoVivo 1.6s ease-in-out infinite}
 @keyframes aoVivo{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.next-match-label.is-live::before{animation:none}}
 .next-match-teams{font:800 clamp(26px,3.4vw,44px)/1.05 Manrope;letter-spacing:-1.2px;margin:0;overflow-wrap:anywhere}
 .next-match-teams.is-message{font-size:clamp(20px,2.2vw,26px);letter-spacing:-.5px}
-.next-match-meta{font-size:13px;color:#d6d6d6;margin:0}
+.next-match-meta{font-size:13px;color:var(--t-soft);margin:0}
 .next-match-meta:empty{display:none}
-.next-match-when{font:700 14px "DM Sans";color:#fff;margin:2px 0 0}
+.next-match-when{font:700 14px "DM Sans";color:var(--t-fg);margin:2px 0 0}
 .next-match-when:empty{display:none}
 .next-match-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:10px}
-.ics-btn{background:#fff;color:#000;border:0;border-radius:8px;padding:10px 14px;font:700 12px "DM Sans",sans-serif;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.ics-btn{background:var(--t-btn-bg);color:var(--t-btn-fg);border:0;border-radius:8px;padding:10px 14px;font:700 12px "DM Sans",sans-serif;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
 .ics-btn svg{width:16px;height:16px;flex:none}
-.ics-btn:hover{background:#e6e6e6}
-.ics-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.last-match{margin:0;font-size:12px;color:#bdbdbd}
+.ics-btn:hover{background:var(--t-btn-hover)}
+.ics-btn:focus-visible{outline:2px solid var(--t-fg);outline-offset:3px}
+.last-match{margin:0;font-size:12px;color:var(--t-muted)}
 .last-match .result-badge{margin-left:6px}
-.last-match .result-badge.win{color:#4ade80}.last-match .result-badge.draw{color:#facc15}.last-match .result-badge.loss{color:#f87171}
+.last-match .result-badge.win{color:var(--win-text)}.last-match .result-badge.draw{color:var(--draw-text)}.last-match .result-badge.loss{color:var(--loss-text)}
 h1,h2,h3{text-wrap:balance}
 
 /* ===== Foco pelo teclado ===== */
@@ -205,7 +205,7 @@ h1,h2,h3{text-wrap:balance}
 .nav-item:focus-visible,.view-btn:focus-visible,.month-actions button:focus-visible{outline-offset:1px}
 .filters select:focus-visible{outline-offset:1px;border-color:var(--text)}
 .calendar-day:focus-visible,.clickable:focus-visible{outline:2px solid var(--text);outline-offset:2px}
-.ticket-main :focus-visible{outline-color:#fff}
+.ticket-main :focus-visible{outline-color:var(--t-fg)}
 
 
 /* Classificação no celular: as 8 colunas cabem sem rolagem lateral */
@@ -267,30 +267,31 @@ body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1
 @keyframes introFade{to{opacity:1}}
 @media (max-width:560px){.ing{grid-template-columns:1fr 92px}.ing-main{padding:20px 16px;gap:12px}.ing .brand-mark{width:46px;height:46px;font-size:24px;border-radius:11px}.ing-stub{padding:16px 12px}}
 
-/* ===== Próximo jogo em forma de ingresso, todo preto ===== */
+/* ===== Próximo jogo em forma de ingresso: grafite no escuro, branco no claro ===== */
+:root{--t-bg:#242424;--t-fg:#fff;--t-soft:#dcdcdc;--t-muted:#c4c4c4;--t-label:#9c9c9c;--t-perf:#4a4a4a;--edge:#383838;--t-btn-bg:#fff;--t-btn-fg:#000;--t-btn-hover:#e6e6e6}
 /* Contorno com sombra interna: os recortes (filhos) pintam por cima e interrompem a linha, como um furo */
-.ticket{--stub:240px;--notch:12px;--edge:#2e2e2e;position:relative;display:grid;grid-template-columns:minmax(0,1fr);background:#000;color:#fff;
+.ticket{--stub:240px;--notch:12px;position:relative;display:grid;grid-template-columns:minmax(0,1fr);background:var(--t-bg);color:var(--t-fg);
   border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--edge);margin-bottom:14px;min-height:170px}
 .ticket.has-stub{grid-template-columns:minmax(0,1fr) var(--stub)}
 .ticket-main{padding:26px 30px;display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0}
 .ticket-stub{display:none}
-.ticket.has-stub .ticket-stub{display:grid;align-content:space-between;gap:16px;position:relative;padding:22px 24px 20px;border-left:2px dashed #3a3a3a}
+.ticket.has-stub .ticket-stub{display:grid;align-content:space-between;gap:16px;position:relative;padding:22px 24px 20px;border-left:2px dashed var(--t-perf)}
 /* Recortes do picote: meia-lua da cor do fundo, com contorno */
 .ticket-stub::before,.ticket-stub::after{content:"";position:absolute;left:calc(-1 * var(--notch) - 1px);width:calc(2 * var(--notch));height:calc(2 * var(--notch));
   border-radius:50%;background:var(--bg);box-shadow:0 0 0 1px var(--edge)}
 .ticket-stub::before{top:calc(-1 * var(--notch))}
 .ticket-stub::after{bottom:calc(-1 * var(--notch))}
-.stub-label{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8f8f8f}
+.stub-label{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--t-label)}
 .stub-date strong{display:block;font:800 34px/1 Manrope;letter-spacing:-1px;margin-top:6px}
-.stub-date small{display:block;font-size:12px;color:#bdbdbd;margin-top:5px}
+.stub-date small{display:block;font-size:12px;color:var(--t-muted);margin-top:5px}
 .stub-info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;margin:0}
 .stub-info dd{margin:4px 0 0;font:700 14px "DM Sans";overflow-wrap:anywhere}
-.stub-barcode{height:24px;opacity:.9;background:repeating-linear-gradient(90deg,#fff 0 2px,#0000 2px 4px,#fff 4px 7px,#0000 7px 9px,#fff 9px 10px,#0000 10px 13px,#fff 13px 16px,#0000 16px 19px)}
+.stub-barcode{height:24px;opacity:.9;background:repeating-linear-gradient(90deg,var(--t-fg) 0 2px,#0000 2px 4px,var(--t-fg) 4px 7px,#0000 7px 9px,var(--t-fg) 9px 10px,#0000 10px 13px,var(--t-fg) 13px 16px,#0000 16px 19px)}
 @media (max-width:720px){
   /* Celular: canhoto embaixo, picote na horizontal */
   .ticket.has-stub{grid-template-columns:1fr}
   .ticket-main{padding:20px 18px}
-  .ticket.has-stub .ticket-stub{border-left:0;border-top:2px dashed #3a3a3a;grid-template-columns:auto minmax(0,1fr);align-content:center;column-gap:24px;row-gap:14px;padding:18px}
+  .ticket.has-stub .ticket-stub{border-left:0;border-top:2px dashed var(--t-perf);grid-template-columns:auto minmax(0,1fr);align-content:center;column-gap:24px;row-gap:14px;padding:18px}
   .ticket-stub::before,.ticket-stub::after{top:calc(-1 * var(--notch) - 1px);bottom:auto}
   .ticket-stub::before{left:calc(-1 * var(--notch))}
   .ticket-stub::after{left:auto;right:calc(-1 * var(--notch))}
@@ -536,9 +537,9 @@ body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1
 @media(max-width:720px){.footer-inner{padding:32px 14px 24px;flex-direction:column;align-items:flex-start;gap:24px}.footer-mark{width:56px;height:56px;font-size:30px;border-width:3px;border-radius:14px}.footer-mark::after{right:-6px;bottom:-6px;width:10px;height:10px}}
 
 /* Links secundários do ingresso: "ou baixar o arquivo", "Ver o aproveitamento do ano" */
-.ticket-link{background:none;border:0;padding:4px 0;color:#d6d6d6;font:600 12px "DM Sans",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.ticket-link:hover{color:#fff}
-.ticket-link:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:4px}
+.ticket-link{background:none;border:0;padding:4px 0;color:var(--t-soft);font:600 12px "DM Sans",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ticket-link:hover{color:var(--t-fg)}
+.ticket-link:focus-visible{outline:2px solid var(--t-fg);outline-offset:3px;border-radius:4px}
 .last-match{flex-basis:100%}
 
 /* Cartões do topo: últimos 5 jogos e posição no Brasileirão */
@@ -567,7 +568,8 @@ body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1
     --text:#111111;--text-2:#2a2a2a;--muted:#5e5e5e;--muted-2:#6b6b6b;--red:#c8161d;--red-dark:#8f1117;--green:#1f8f52;
     --win:#16a34a;--draw:#ca8a04;--loss:#dc2626;--scheduled:#8a8d90;
     --win-text:#15803d;--draw-text:#a16207;--loss-text:#b91c1c;--scheduled-text:#5f6265;
-    --notice-bg:#fdecec;--notice-line:#f2b8bb;--notice-text:#7a1015}
+    --notice-bg:#fdecec;--notice-line:#f2b8bb;--notice-text:#7a1015;
+    --t-bg:#ffffff;--t-fg:#111111;--t-soft:#333333;--t-muted:#555555;--t-label:#6b6b6b;--t-perf:#cfcfca;--edge:#dcdcd8;--t-btn-bg:#111111;--t-btn-fg:#ffffff;--t-btn-hover:#333333}
   body,#intro{background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.018) 0 140px,transparent 140px 280px)}
   /* "Galo" no título: bloco preto com letra branca */
   h1 span{background:#111;color:#fff}
