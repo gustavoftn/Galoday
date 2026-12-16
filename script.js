@@ -1067,7 +1067,7 @@ loadMatches().then(()=>{ if(location.hash.startsWith("#jogo/")) applyHash(); });
   document.addEventListener("keydown", e => { if(e.key === "Escape") fechar(); });
 })();
 
-// ---------- Tema: Claro, Escuro ou Sistema (segue o aparelho) ----------
+// ---------- Tema: Claro ou Escuro (sem escolha salva, segue o aparelho) ----------
 (function temaDoSite(){
   const midia = matchMedia("(prefers-color-scheme: light)");
   const lerEscolha = () => { try { return localStorage.getItem("tema") || "sistema"; } catch { return "sistema"; } };
@@ -1076,11 +1076,29 @@ loadMatches().then(()=>{ if(location.hash.startsWith("#jogo/")) applyHash(); });
     const claro = escolha === "claro" || (escolha === "sistema" && midia.matches);
     document.documentElement.dataset.theme = claro ? "light" : "dark";
     const meta = document.getElementById("themeColor"); if (meta) meta.content = claro ? "#ffffff" : "#101010";
-    document.querySelectorAll(".theme-switch [data-tema]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.tema === escolha)));
+    document.querySelectorAll(".theme-switch [data-tema]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.tema === (claro ? "claro" : "escuro"))));
   }
+  const html = document.documentElement;
+  const semMovimento = matchMedia("(prefers-reduced-motion: reduce)");
   document.querySelectorAll(".theme-switch [data-tema]").forEach(b => b.addEventListener("click", () => {
-    try { b.dataset.tema === "sistema" ? localStorage.removeItem("tema") : localStorage.setItem("tema", b.dataset.tema); } catch {}
-    aplicar();
+    try { localStorage.setItem("tema", b.dataset.tema); } catch {}
+    // Ícone escolhido dá um giro
+    b.classList.remove("girar"); void b.offsetWidth; b.classList.add("girar");
+    const alvo = b.dataset.tema === "claro" ? "light" : "dark";
+    if (semMovimento.matches || alvo === html.dataset.theme) { aplicar(); return; }
+    if (document.startViewTransition) {
+      // O novo tema se abre num círculo a partir do botão clicado
+      const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      html.style.setProperty("--tema-x", `${x}px`);
+      html.style.setProperty("--tema-y", `${y}px`);
+      html.style.setProperty("--tema-r", `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+      html.classList.add("tema-revela");
+      document.startViewTransition(aplicar).finished.finally(() => html.classList.remove("tema-revela"));
+    } else {
+      // Navegadores sem View Transitions: as cores mudam suavemente
+      html.classList.add("tema-trocando"); aplicar();
+      setTimeout(() => html.classList.remove("tema-trocando"), 450);
+    }
   }));
   midia.addEventListener("change", aplicar);
   aplicar();
