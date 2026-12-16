@@ -68,7 +68,7 @@ h1,h2,h3,p{margin-top:0}h1{font:800 clamp(27px,3vw,38px) Manrope;letter-spacing:
   .site-header-inner{padding:0 14px;height:60px}.main{padding:23px 14px}.topbar{align-items:flex-start}.summary-grid{gap:7px}.summary-card{padding:12px 10px;min-height:95px}.summary-label{font-size:11px;letter-spacing:.06em}.summary-card strong{font-size:21px}.summary-card small{font-size:11px}.toolbar{align-items:stretch;flex-direction:column}.filters{display:grid;grid-template-columns:1fr 1fr}.filters select{min-width:0;width:100%}.calendar-panel,.day-panel{padding:13px}.calendar-day{min-height:58px;padding:6px}.weekdays span{font-size:11px}.calendar-legend{font-size:11px}}
 
 .hidden{display:none!important}
-:root{color-scheme:light dark}
+:root{color-scheme:dark}
 
 /* ===== Aproveitamento por competição ===== */
 .perf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:12px}
@@ -560,26 +560,39 @@ body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1
   .summary-dots{gap:4px}
 }
 
-/* ===== Modo claro: acompanha o tema do aparelho ===== */
-/* O ingresso do próximo jogo e a escalação continuam pretos/verdes nos dois temas */
-@media (prefers-color-scheme:light){
-  :root{color-scheme:light;
+/* ===== Modo claro: ativado pelo data-theme no <html> (sem escolha salva, segue o aparelho) ===== */
+/* O campo da escalação continua verde nos dois temas */
+:root[data-theme="light"]{color-scheme:light;
     --bg:#f3f3f1;--panel:#ffffff;--panel-2:#f1f1ef;--panel-3:#f8f8f6;--sidebar:#ffffff;--hover:#e6e6e3;--line:#e0e0dc;--line-2:#cfcfca;
     --text:#111111;--text-2:#2a2a2a;--muted:#5e5e5e;--muted-2:#6b6b6b;--red:#c8161d;--red-dark:#8f1117;--green:#1f8f52;
     --win:#16a34a;--draw:#ca8a04;--loss:#dc2626;--scheduled:#8a8d90;
     --win-text:#15803d;--draw-text:#a16207;--loss-text:#b91c1c;--scheduled-text:#5f6265;
     --notice-bg:#fdecec;--notice-line:#f2b8bb;--notice-text:#7a1015;
     --t-bg:#ffffff;--t-fg:#111111;--t-soft:#333333;--t-muted:#555555;--t-label:#6b6b6b;--t-perf:#cfcfca;--edge:#dcdcd8;--t-btn-bg:#111111;--t-btn-fg:#ffffff;--t-btn-hover:#333333}
-  body,#intro{background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.018) 0 140px,transparent 140px 280px)}
-  /* "Galo" no título: bloco preto com letra branca */
-  h1 span{background:#111;color:#fff}
-  .standings-table tr.galo td{background:rgba(0,0,0,.06)}
-  .zona-lib td.standings-rank::before,.zone-legend .zona-lib i,.zona-pre td.standings-rank::before,.zone-legend .zona-pre i{background:#111}
-  .zona-sul td.standings-rank::before,.zone-legend .zona-sul i{background:#9a9a9a}
-  .zona-z4 td.standings-rank::before,.zone-legend .zona-z4 i{background:repeating-linear-gradient(180deg,#555 0 3px,transparent 3px 6px)}
-  .site-footer::before{background-image:linear-gradient(var(--bg) 1px,transparent 1px),linear-gradient(90deg,var(--bg) 1px,transparent 1px),repeating-linear-gradient(90deg,#e4e4e1 0 70px,#ececea 70px 140px)}
-  .modal-backdrop{background:rgba(0,0,0,.45)}
+[data-theme="light"] body,[data-theme="light"] #intro{background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.018) 0 140px,transparent 140px 280px)}
+/* "Galo" no título: bloco preto com letra branca */
+[data-theme="light"] h1 span{background:#111;color:#fff}
+[data-theme="light"] .standings-table tr.galo td{background:rgba(0,0,0,.06)}
+[data-theme="light"] .zona-lib td.standings-rank::before,[data-theme="light"] .zone-legend .zona-lib i,[data-theme="light"] .zona-pre td.standings-rank::before,[data-theme="light"] .zone-legend .zona-pre i{background:#111}
+[data-theme="light"] .zona-sul td.standings-rank::before,[data-theme="light"] .zone-legend .zona-sul i{background:#9a9a9a}
+[data-theme="light"] .zona-z4 td.standings-rank::before,[data-theme="light"] .zone-legend .zona-z4 i{background:repeating-linear-gradient(180deg,#555 0 3px,transparent 3px 6px)}
+[data-theme="light"] .site-footer::before{background-image:linear-gradient(var(--bg) 1px,transparent 1px),linear-gradient(90deg,var(--bg) 1px,transparent 1px),repeating-linear-gradient(90deg,#e4e4e1 0 70px,#ececea 70px 140px)}
+[data-theme="light"] .modal-backdrop{background:rgba(0,0,0,.45)}
+@media (max-width:900px){
+  [data-theme="light"] .top-nav{box-shadow:0 -6px 20px rgba(0,0,0,.06)}
 }
-@media (prefers-color-scheme:light) and (max-width:900px){
-  .top-nav{box-shadow:0 -6px 20px rgba(0,0,0,.06)}
-}
+
+/* Seletor de tema no cabeçalho: Claro e Escuro */
+.theme-switch{display:flex;gap:2px;background:var(--panel-3);border:1px solid var(--line);padding:3px;border-radius:9px;align-self:center}
+.theme-switch button{width:30px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--muted);display:grid;place-items:center;padding:0}
+.theme-switch button:hover{color:var(--text)}
+.theme-switch button[aria-checked="true"]{background:var(--hover);color:var(--text)}
+.theme-switch svg{width:16px;height:16px}
+/* Animação da troca de tema: círculo que se abre a partir do botão e ícone que gira */
+.theme-switch button.girar svg{animation:temaGiro .5s cubic-bezier(.2,.8,.2,1.2)}
+@keyframes temaGiro{from{transform:rotate(-120deg) scale(.4);opacity:.2}to{transform:none;opacity:1}}
+html.tema-revela::view-transition-old(root),html.tema-revela::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.tema-revela::view-transition-new(root){animation:temaRevela .6s cubic-bezier(.4,0,.2,1)}
+@keyframes temaRevela{from{clip-path:circle(0 at var(--tema-x) var(--tema-y))}to{clip-path:circle(var(--tema-r) at var(--tema-x) var(--tema-y))}}
+html.tema-trocando *,html.tema-trocando *::before,html.tema-trocando *::after{transition:background-color .4s ease,color .4s ease,border-color .4s ease!important}
+@media (prefers-reduced-motion:reduce){.theme-switch button.girar svg{animation:none}}
