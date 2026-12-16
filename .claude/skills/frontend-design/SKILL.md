@@ -16,7 +16,7 @@ Atleticanos checking "when is the next game, against whom, on which competition,
 
 ## Brand tokens
 
-Always use the CSS custom properties from `style.css`; never hard-code a new grey. The site follows the device theme: dark is the default and a light theme lives in the `@media (prefers-color-scheme:light)` block at the end of `style.css` (added December 2026). There is no manual theme switch. When you add a hard-coded color, check it in both themes and add a light override there if needed. The values in the table below are the dark ones.
+Always use the CSS custom properties from `style.css`; never hard-code a new grey. The site has a dark and a light theme. The light one is the `[data-theme="light"]` block near the end of `style.css`; an inline script in `<head>` and `temaDoSite()` in `script.js` set `data-theme` on `<html>` from the header switch (Claro, Escuro, Sistema; Sistema is the default and follows the device; the choice is saved in `localStorage` as `tema`). When you add a hard-coded color, check it in both themes and add a light override there if needed. The values in the table below are the dark ones.
 
 | Token | Value | Use |
 |---|---|---|

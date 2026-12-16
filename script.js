@@ -1066,3 +1066,22 @@ loadMatches().then(()=>{ if(location.hash.startsWith("#jogo/")) applyHash(); });
   el.addEventListener("click", fechar); // ou ao clicar
   document.addEventListener("keydown", e => { if(e.key === "Escape") fechar(); });
 })();
+
+// ---------- Tema: Claro, Escuro ou Sistema (segue o aparelho) ----------
+(function temaDoSite(){
+  const midia = matchMedia("(prefers-color-scheme: light)");
+  const lerEscolha = () => { try { return localStorage.getItem("tema") || "sistema"; } catch { return "sistema"; } };
+  function aplicar(){
+    const escolha = lerEscolha();
+    const claro = escolha === "claro" || (escolha === "sistema" && midia.matches);
+    document.documentElement.dataset.theme = claro ? "light" : "dark";
+    const meta = document.getElementById("themeColor"); if (meta) meta.content = claro ? "#ffffff" : "#101010";
+    document.querySelectorAll(".theme-switch [data-tema]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.tema === escolha)));
+  }
+  document.querySelectorAll(".theme-switch [data-tema]").forEach(b => b.addEventListener("click", () => {
+    try { b.dataset.tema === "sistema" ? localStorage.removeItem("tema") : localStorage.setItem("tema", b.dataset.tema); } catch {}
+    aplicar();
+  }));
+  midia.addEventListener("change", aplicar);
+  aplicar();
+})();
