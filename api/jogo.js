@@ -6,6 +6,7 @@ const LIGAS_VALIDAS = new Set([
   "bra.copa_do_brazil",
   "conmebol.libertadores",
   "conmebol.sudamericana",
+  "bra.camp.mineiro",
 ]);
 
 async function getJson(url) {
