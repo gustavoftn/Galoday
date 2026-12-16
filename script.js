@@ -1023,16 +1023,11 @@ loadMatches().then(()=>{ if(location.hash.startsWith("#jogo/")) applyHash(); });
 // Novo visual: um ingresso preto (como o do próximo jogo) aparece sobre as faixas do gramado,
 // o código de barras é impresso e o canhoto é destacado na catraca, liberando a entrada.
 (function intro(){
-  // Mostra uma vez por dia (no app instalado, cada abertura seria uma sessão nova)
-  const hoje = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(new Date());
-  let visto = null;
-  try { visto = localStorage.getItem("intro_visto"); } catch(_) {}
-  if(visto === hoje) return;
+  // Toca em toda abertura do site (um toque pula)
   // Quem abre um link direto (um jogo, a classificação) vai direto ao conteúdo
   if(location.hash && location.hash !== "#") return;
   // Quem desativou animações no sistema vai direto para o calendário
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  try { localStorage.setItem("intro_visto", hoje); } catch(_) {}
   const el = document.createElement("div");
   el.id = "intro";
   el.setAttribute("aria-hidden", "true");
@@ -1067,13 +1062,12 @@ loadMatches().then(()=>{ if(location.hash.startsWith("#jogo/")) applyHash(); });
   document.addEventListener("keydown", e => { if(e.key === "Escape") fechar(); });
 })();
 
-// ---------- Tema: Claro ou Escuro (sem escolha salva, segue o aparelho) ----------
+// ---------- Tema: Claro ou Escuro (sem escolha salva, escuro) ----------
 (function temaDoSite(){
-  const midia = matchMedia("(prefers-color-scheme: light)");
-  const lerEscolha = () => { try { return localStorage.getItem("tema") || "sistema"; } catch { return "sistema"; } };
+  const lerEscolha = () => { try { return localStorage.getItem("tema") || "escuro"; } catch { return "escuro"; } };
   function aplicar(){
     const escolha = lerEscolha();
-    const claro = escolha === "claro" || (escolha === "sistema" && midia.matches);
+    const claro = escolha === "claro";
     document.documentElement.dataset.theme = claro ? "light" : "dark";
     const meta = document.getElementById("themeColor"); if (meta) meta.content = claro ? "#ffffff" : "#101010";
     document.querySelectorAll(".theme-switch [data-tema]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.tema === (claro ? "claro" : "escuro"))));
@@ -1100,6 +1094,5 @@ loadMatches().then(()=>{ if(location.hash.startsWith("#jogo/")) applyHash(); });
       setTimeout(() => html.classList.remove("tema-trocando"), 450);
     }
   }));
-  midia.addEventListener("change", aplicar);
   aplicar();
 })();
