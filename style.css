@@ -530,9 +530,9 @@ body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1
 .footer-links a:hover{color:var(--text);text-decoration-color:var(--text)}
 .footer-links a:focus-visible,.footer-brand:focus-visible{outline:2px solid var(--text);outline-offset:3px;border-radius:3px}
 .footer-copy{margin:0;color:var(--muted-2);font-size:11px}
-.footer-crest{width:120px;height:auto;flex:none;opacity:.9}
+.footer-crest{width:96px;height:auto;flex:none}
 @media(max-width:1050px){.footer-inner{padding:38px 24px 30px}}
-@media(max-width:720px){.footer-inner{padding:32px 14px 24px;flex-direction:column;align-items:flex-start;gap:24px}.footer-crest{width:64px}}
+@media(max-width:720px){.footer-inner{padding:32px 14px 24px;flex-direction:column;align-items:flex-start;gap:24px}.footer-crest{width:56px}}
 
 /* Links secundários do ingresso: "ou baixar o arquivo", "Ver o aproveitamento do ano" */
 .ticket-link{background:none;border:0;padding:4px 0;color:#d6d6d6;font:600 12px "DM Sans",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
