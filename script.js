@@ -956,6 +956,9 @@ function setView(view, { fromUrl = false } = {}){
   $("#listView").classList.toggle("hidden",view!=="list");
   $("#standingsView").classList.toggle("hidden",view!=="standings");
   $("#performanceView").classList.toggle("hidden",view!=="performance");
+  // O ingresso do próximo jogo e os cartões de resumo ficam só no Calendário (a tela inicial)
+  $("#ticket").classList.toggle("only-home-hidden",view!=="calendar");
+  document.querySelector(".summary-grid")?.classList.toggle("only-home-hidden",view!=="calendar");
   document.querySelectorAll("[data-view]").forEach(b=>{
     const on=b.dataset.view===view;
     b.classList.toggle("active",on);
