@@ -250,9 +250,6 @@ function renderSummary(){
     teams.textContent="Nenhum jogo marcado";
     meta.textContent="Os próximos jogos aparecem aqui assim que forem divulgados.";
   }
-  const temAgenda=state.loaded && !state.loadFailed;
-  $("#icsSub").classList.toggle("hidden", !temAgenda);
-  $("#icsBtn").classList.toggle("hidden", !state.matches.some(m=>isUpcoming(m)));
   renderLastMatch(state.loadFailed ? null : last);
   renderForm(tabela);
 }
@@ -335,36 +332,6 @@ function renderLastMatch(last){
   const s=last.score.fullTime, r=resultOf(last);
   box.innerHTML=`Último jogo: ${esc(teamName(last.homeTeam))} ${s.home} x ${s.away} ${esc(teamName(last.awayTeam))} <span class="result-badge ${r}">${resultLabel[r]}</span>`;
   box.classList.remove("hidden");
-}
-
-// Arquivo .ics com os próximos jogos, para o torcedor importar na agenda do celular
-function icsDate(iso){return new Date(iso).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")}
-function icsText(v){return String(v??"").replace(/\\/g,"\\\\").replace(/[,;]/g,m=>"\\"+m).replace(/\n/g,"\\n")}
-function buildIcs(matches){
-  const stamp=icsDate(new Date().toISOString());
-  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Galo Day//Calendario do Galo//PT-BR","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:Jogos do Galo"];
-  matches.forEach(m=>{
-    const tv=(m.broadcasts||[]).join(", ");
-    lines.push("BEGIN:VEVENT",
-      `UID:${icsText(m.id)}@galoday`,
-      `DTSTAMP:${stamp}`,
-      `DTSTART:${icsDate(m.utcDate)}`,
-      "DURATION:PT2H",
-      `SUMMARY:${icsText(`${teamName(m.homeTeam)} x ${teamName(m.awayTeam)}`)}`,
-      `LOCATION:${icsText(m.venue||"")}`,
-      `DESCRIPTION:${icsText([m.competition?.name, tv?`Onde assistir: ${tv}`:""].filter(Boolean).join(" - "))}`,
-      "END:VEVENT");
-  });
-  lines.push("END:VCALENDAR");
-  return lines.join("\r\n")+"\r\n";
-}
-function downloadIcs(){
-  const upcoming=state.matches.filter(m=>isUpcoming(m));
-  if(!upcoming.length) return;
-  const url=URL.createObjectURL(new Blob([buildIcs(upcoming)],{type:"text/calendar;charset=utf-8"}));
-  const a=document.createElement("a"); a.href=url; a.download="jogos-do-galo.ics";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 function renderCompetitionFilter(){
@@ -1031,11 +998,7 @@ window.addEventListener("popstate", applyHash);
 buildModal();
 
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
-$("#icsBtn").addEventListener("click",downloadIcs);
 $("#seasonBtn").addEventListener("click",()=>setView("performance"));
-// Sincronizar com o calendário: webcal:// faz o celular e o computador abrirem o app de agenda e
-// atualizarem os jogos sozinhos (o arquivo vem de api/agenda.js)
-$("#icsSub").href=`webcal://${location.host}/api/agenda`;
 // Filtros: no celular ficam recolhidos atrás de um botão
 $("#filtersToggle").addEventListener("click",()=>{
   const aberto=$("#toolbar").classList.toggle("open");
@@ -1074,7 +1037,9 @@ const naTelaInicial = matchMedia("(display-mode: standalone)").matches || naviga
 function avisoPush(texto){ pushNote.textContent = texto; pushNote.classList.toggle("hidden", !texto); }
 function estadoPush(ligado){
   pushBtn.setAttribute("aria-pressed", String(ligado));
-  pushBtn.textContent = ligado ? "Avisos ligados · desligar" : "Avisar os lances do Galo";
+  const rotulo = ligado ? "Avisos ligados · toque para desligar" : "Avisar os lances do Galo";
+  pushBtn.setAttribute("aria-label", rotulo);
+  pushBtn.title = rotulo;
 }
 // Chave pública em base64url -> bytes, como o PushManager pede
 function chaveBytes(b64){
