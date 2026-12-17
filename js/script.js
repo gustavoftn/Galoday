@@ -220,6 +220,19 @@ function renderStructuredData(){
     if(m.competition?.name) ev.superEvent={"@type":"SportsEvent", name:m.competition.name};
     return ev;
   });
+  // Respostas das perguntas do fim da página com o próximo jogo de verdade
+  const prox=proximos[0];
+  if(prox){
+    const jogo=`${teamName(prox.homeTeam)} x ${teamName(prox.awayTeam)}`;
+    const dia=localDate(prox.utcDate,{weekday:"long",day:"numeric",month:"long"});
+    const hora=localTime(prox.utcDate);
+    const canais=prox.broadcasts||[];
+    const tv=canais.length>1?`${canais.slice(0,-1).join(", ")} e ${canais[canais.length-1]}`:(canais[0]||"");
+    const quando=countdown(prox).startsWith("Hoje")?"hoje":dia;
+    $("#faqOnde").textContent=tv?`${jogo} tem transmissão de ${tv}.`:`A transmissão de ${jogo} ainda não foi confirmada. Ela aparece aqui assim que for divulgada.`;
+    $("#faqHora").textContent=`${jogo} começa ${quando==="hoje"?"hoje":`${quando},`} às ${hora}, horário de Brasília${prox.venue?` (local: ${prox.venue})`:""}.`;
+    $("#faqProximo").textContent=`O próximo jogo do Galo é ${jogo}${prox.competition?.name?` (${prox.competition.name})`:""}, ${dia} às ${hora}.`;
+  }
   let tag=document.getElementById("jogosSchema");
   if(!eventos.length){ tag?.remove(); return; }
   if(!tag){ tag=document.createElement("script"); tag.type="application/ld+json"; tag.id="jogosSchema"; document.head.appendChild(tag); }

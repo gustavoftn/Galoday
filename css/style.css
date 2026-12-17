@@ -636,3 +636,11 @@ html.tema-trocando *,html.tema-trocando *::before,html.tema-trocando *::after{tr
 
 /* Ingresso e cartões de resumo aparecem só na aba Calendário */
 .only-home-hidden{display:none!important}
+
+/* Perguntas do jogo de hoje (texto para busca, discreto no fim da página) */
+.faq{margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
+.faq h2{font:800 15px Manrope;margin:0 0 12px}
+.faq-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.faq h3{font-size:12px;font-weight:700;margin:0 0 4px;color:var(--text-2)}
+.faq p{font-size:12px;line-height:1.5;color:var(--muted);margin:0}
+@media(max-width:760px){.faq-grid{grid-template-columns:1fr}}
