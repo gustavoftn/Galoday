@@ -563,13 +563,19 @@ body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1
 .ticket-link{background:none;border:0;padding:4px 0;color:var(--t-soft);font:600 12px "DM Sans",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ticket-link:hover{color:var(--t-fg)}
 .ticket-link:focus-visible{outline:2px solid var(--t-fg);outline-offset:3px;border-radius:4px}
-/* Botão dos avisos (push) com um sininho; ligado, o sino fica vermelho */
-.push-btn{display:inline-flex;align-items:center;gap:5px}
-.push-btn::before{content:"";width:13px;height:13px;flex-shrink:0;background:currentColor;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a6 6 0 0 0-6 6v4l-2 4h16l-2-4V8a6 6 0 0 0-6-6zm-2 17a2 2 0 0 0 4 0z'/%3E%3C/svg%3E") center/contain no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a6 6 0 0 0-6 6v4l-2 4h16l-2-4V8a6 6 0 0 0-6-6zm-2 17a2 2 0 0 0 4 0z'/%3E%3C/svg%3E") center/contain no-repeat}
-.push-btn[aria-pressed="true"]::before{background:var(--red)}
+/* Botão dos avisos (push): só um sininho redondo no canto do ingresso; ligado, fica vermelho */
+.ticket-main{position:relative}
+.push-btn{position:absolute;top:22px;right:22px;z-index:2;width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;
+  background:transparent;border:1px solid var(--t-perf);color:var(--t-fg);cursor:pointer;transition:background-color .2s,border-color .2s,color .2s}
+.push-btn svg{width:18px;height:18px}
+.push-btn:hover{background:color-mix(in srgb,var(--t-fg) 8%,transparent)}
+.push-btn:focus-visible{outline:2px solid var(--t-fg);outline-offset:3px}
+.push-btn[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.push-btn[aria-pressed="true"] svg{fill:currentColor}
 .push-btn:disabled{opacity:.6;cursor:wait}
+/* Espaço para o sininho não ficar por cima do nome do jogo */
+.ticket-main:has(.push-btn:not(.hidden)) :is(.next-match-label,.next-match-teams){padding-right:56px}
+@media (max-width:720px){.push-btn{top:14px;right:14px;width:40px;height:40px}}
 .push-note{flex-basis:100%;margin:0;font-size:12px;color:var(--t-soft)}
 .last-match{flex-basis:100%}
 

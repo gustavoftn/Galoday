@@ -1074,7 +1074,9 @@ const naTelaInicial = matchMedia("(display-mode: standalone)").matches || naviga
 function avisoPush(texto){ pushNote.textContent = texto; pushNote.classList.toggle("hidden", !texto); }
 function estadoPush(ligado){
   pushBtn.setAttribute("aria-pressed", String(ligado));
-  pushBtn.textContent = ligado ? "Avisos ligados · desligar" : "Avisar os lances do Galo";
+  const rotulo = ligado ? "Avisos ligados · toque para desligar" : "Avisar os lances do Galo";
+  pushBtn.setAttribute("aria-label", rotulo);
+  pushBtn.title = rotulo;
 }
 // Chave pública em base64url -> bytes, como o PushManager pede
 function chaveBytes(b64){
