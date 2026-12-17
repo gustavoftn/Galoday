@@ -192,6 +192,38 @@ function renderAll(){
   renderStandings();
   renderSimulator();
   renderPerformance();
+  renderStructuredData();
+}
+
+// Dados estruturados (schema.org SportsEvent) dos próximos jogos, para o Google
+// entender datas, adversários e competições. Também mantém o ano do calendário no rodapé.
+function renderStructuredData(){
+  const now=Date.now();
+  const proximos=state.matches.filter(m=>isUpcoming(m,now) && m.utcDate).slice(0,10);
+  const ano=$("#anoCalendario");
+  if(ano) ano.textContent=localDate((proximos[0]||state.matches[state.matches.length-1]||{utcDate:new Date().toISOString()}).utcDate,{year:"numeric"});
+  const time=(t)=>({"@type":"SportsTeam", name: isGalo(t) ? "Atlético-MG" : (t?.name || teamName(t))});
+  const eventos=proximos.map(m=>{
+    const casa=time(m.homeTeam), fora=time(m.awayTeam);
+    const ev={
+      "@type":"SportsEvent",
+      name:`${casa.name} x ${fora.name}${m.competition?.name?` - ${m.competition.name}`:""}`,
+      startDate:m.utcDate,
+      eventStatus: m.status==="POSTPONED" ? "https://schema.org/EventPostponed" : m.status==="CANCELLED" ? "https://schema.org/EventCancelled" : "https://schema.org/EventScheduled",
+      eventAttendanceMode:"https://schema.org/OfflineEventAttendanceMode",
+      sport:"Futebol",
+      homeTeam:casa, awayTeam:fora,
+      competitor:[casa,fora],
+      location:{"@type":"Place", name:m.venue || "A confirmar"},
+      url:"https://galoday.vercel.app/"
+    };
+    if(m.competition?.name) ev.superEvent={"@type":"SportsEvent", name:m.competition.name};
+    return ev;
+  });
+  let tag=document.getElementById("jogosSchema");
+  if(!eventos.length){ tag?.remove(); return; }
+  if(!tag){ tag=document.createElement("script"); tag.type="application/ld+json"; tag.id="jogosSchema"; document.head.appendChild(tag); }
+  tag.textContent=JSON.stringify({"@context":"https://schema.org","@graph":eventos});
 }
 
 
