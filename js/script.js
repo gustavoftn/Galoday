@@ -221,8 +221,12 @@ function renderSummary(){
   $("#seasonBtn").classList.toggle("hidden", !fimDeTemporada);
   if(next){
     const live=isLive(next), sc=next.score?.fullTime;
-    const placar=live && sc?.home!=null && sc?.away!=null ? `${sc.home} x ${sc.away}` : "x";
-    teams.textContent=`${teamName(next.homeTeam)} ${placar} ${teamName(next.awayTeam)}`;
+    const temPlacar=live && sc?.home!=null && sc?.away!=null;
+    const gol=temPlacar ? checkGoal(next, sc) : null;
+    const num=(lado)=>`<span class="score-num${gol?.[lado]?" is-new":""}">${esc(sc[lado])}</span>`;
+    const placar=temPlacar ? `${num("home")} x ${num("away")}` : "x";
+    teams.innerHTML=`${esc(teamName(next.homeTeam))} ${placar} ${esc(teamName(next.awayTeam))}`;
+    if(gol) celebrateGoal(gol.galo);
     meta.textContent=next.competition?.name || "";
     $("#stubDay").textContent=localDate(next.utcDate,{day:"2-digit",month:"short"}).replace(/\.|de /g,"").trim();
     $("#stubWeekday").textContent=localDate(next.utcDate,{weekday:"long"});
@@ -277,6 +281,39 @@ function renderForm(tabela){
     $("#tablePos").textContent="—";
     $("#tableNote").textContent=state.loaded ? "Tabela ainda não publicada" : "Posição na tabela";
   }
+}
+
+// ---------- Animação de gol ----------
+// Compara o placar com o da atualização anterior (a cada minuto, vindo da ESPN).
+// Na primeira vez que o jogo aparece não há com o que comparar, então não comemora.
+let placarAnterior=null;
+function checkGoal(m, sc){
+  const antes=placarAnterior?.id===m.id ? placarAnterior : null;
+  placarAnterior={ id:m.id, home:sc.home, away:sc.away };
+  if(!antes) return null;
+  const home=sc.home>antes.home, away=sc.away>antes.away;
+  if(!home && !away) return null;
+  const galo=(home && isGalo(m.homeTeam)) || (away && isGalo(m.awayTeam));
+  return { home, away, galo };
+}
+
+function celebrateGoal(doGalo){
+  const ticket=$("#ticket");
+  ticket.querySelector(".goal-burst")?.remove();
+  ticket.classList.remove("goal-galo","goal-rival");
+  void ticket.offsetWidth; // reinicia a animação se vier outro gol em seguida
+  ticket.classList.add(doGalo ? "goal-galo" : "goal-rival");
+  setTimeout(()=>ticket.classList.remove("goal-galo","goal-rival"), 2600);
+  if(!doGalo) return;
+  const burst=document.createElement("div");
+  burst.className="goal-burst";
+  burst.setAttribute("role","status");
+  // "GALO" em preto e branco, letra por letra
+  const galo=[..."GALO"].map((l,i)=>`<b class="${i%2?"branca":"preta"}">${l}</b>`).join("");
+  burst.innerHTML=`<span>GOOOL!</span><small aria-label="do Galo">do ${galo}</small>`;
+  ticket.appendChild(burst);
+  setTimeout(()=>burst.remove(), 2600);
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate?.([120,60,120]);
 }
 
 // "Hoje às 16h00", "Amanhã às 21h30", "Em 3 dias", "Ao vivo agora"
@@ -350,7 +387,7 @@ function crestImg(url, size = 64, cls = ""){
   return `<img${cls ? ` class="${cls}"` : ""} src="${esc(src)}" alt="" loading="lazy"${volta}>`;
 }
 function crestHtml(t, cls){
-  const src = t?.crest || (isGalo(t) ? "escudo.png" : "");
+  const src = t?.crest || (isGalo(t) ? "img/escudo.png" : "");
   return src
     ? crestImg(src, 64, cls)
     : `<span class="${cls} is-text" aria-hidden="true">${esc(sigla(t))}</span>`;
@@ -1024,6 +1061,84 @@ $("#selectedDayMatches").addEventListener("click",e=>{const b=e.target.closest("
 $("#todayBtn").addEventListener("click",()=>{const now=new Date();state.month=new Date(now.getFullYear(),now.getMonth(),1);state.selectedDate=localDateKey(now.toISOString());renderCalendar();renderSelectedDay()});
 $("#competitionFilter").addEventListener("change",e=>{state.competition=e.target.value;updateFiltersToggle();renderAll()});
 $("#statusFilter").addEventListener("change",e=>{state.status=e.target.value;updateFiltersToggle();renderAll()});
+
+// ---------- Avisos no celular (web push) ----------
+// O aparelho se inscreve na função push-inscricao do Supabase; quem manda os avisos
+// (início, gols, intervalo, 2º tempo e fim) é o vigia-galo, rodando lá a cada minuto.
+const PUSH_URL = `${SUPABASE_URL}/functions/v1/push-inscricao`;
+const pushBtn = $("#pushBtn"), pushNote = $("#pushNote");
+const pushSuportado = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const naTelaInicial = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
+function avisoPush(texto){ pushNote.textContent = texto; pushNote.classList.toggle("hidden", !texto); }
+function estadoPush(ligado){
+  pushBtn.setAttribute("aria-pressed", String(ligado));
+  pushBtn.textContent = ligado ? "Avisos ligados · desligar" : "Avisar os lances do Galo";
+}
+// Chave pública em base64url -> bytes, como o PushManager pede
+function chaveBytes(b64){
+  const s = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - b64.length % 4) % 4));
+  return Uint8Array.from(s, c => c.charCodeAt(0));
+}
+async function pushFetch(method, body){
+  const res = await fetch(PUSH_URL, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+async function iniciarPush(){
+  if(location.protocol === "file:") return;
+  // iPhone só recebe avisos com o site adicionado à tela inicial
+  if(!pushSuportado){
+    if(ehIOS && !naTelaInicial) pushBtn.classList.remove("hidden");
+    return;
+  }
+  pushBtn.classList.remove("hidden");
+  try{
+    const reg = await navigator.serviceWorker.register("/sw.js");
+    const sub = await reg.pushManager.getSubscription();
+    estadoPush(!!sub && Notification.permission === "granted");
+    // Reenvia a inscrição (se o servidor tiver apagado, ela volta)
+    if(sub && Notification.permission === "granted") pushFetch("POST", sub.toJSON()).catch(() => {});
+  }catch(e){ console.warn("Galo Day: service worker", e); }
+}
+
+pushBtn.addEventListener("click", async () => {
+  if(!pushSuportado){
+    avisoPush("No iPhone: toque em Compartilhar › Adicionar à Tela de Início e abra o Galo Day por lá para ligar os avisos.");
+    return;
+  }
+  pushBtn.disabled = true; avisoPush("");
+  try{
+    const reg = await navigator.serviceWorker.ready;
+    const atual = await reg.pushManager.getSubscription();
+    if(pushBtn.getAttribute("aria-pressed") === "true" && atual){
+      await pushFetch("DELETE", { endpoint: atual.endpoint }).catch(() => {});
+      await atual.unsubscribe();
+      estadoPush(false);
+      avisoPush("Avisos desligados.");
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if(perm !== "granted"){
+      avisoPush(perm === "denied" ? "As notificações estão bloqueadas. Libere nas configurações do navegador para receber os avisos." : "");
+      return;
+    }
+    const { publicKey } = await pushFetch("GET");
+    const sub = atual || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBytes(publicKey) });
+    await pushFetch("POST", sub.toJSON());
+    estadoPush(true);
+    avisoPush("Pronto! Você vai receber o início, os gols, o intervalo e o fim dos jogos do Galo.");
+  }catch(e){
+    console.warn("Galo Day: avisos", e);
+    avisoPush("Não foi possível ligar os avisos agora. Tente de novo em instantes.");
+  }finally{
+    pushBtn.disabled = false;
+  }
+});
+iniciarPush();
 
 applyHash();
 loadMatches().then(()=>{ if(location.hash.startsWith("#jogo/")) applyHash(); });

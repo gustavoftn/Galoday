@@ -184,6 +184,29 @@ display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.4);border:2px s
 .next-match-label.is-live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red);animation:aoVivo 1.6s ease-in-out infinite}
 @keyframes aoVivo{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.next-match-label.is-live::before{animation:none}}
+/* Gol: o número que mudou pula; no gol do Galo o ingresso pisca e aparece "GOOOL!" */
+.score-num{display:inline-block}
+.score-num.is-new{animation:golNumero .9s cubic-bezier(.2,.9,.3,1.4)}
+.ticket.goal-rival .score-num.is-new{animation:golNumeroRival 1.2s ease-out}
+.ticket.goal-galo{animation:golPisca .5s ease-in-out 3}
+.goal-burst{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:2px;pointer-events:none;
+  background:radial-gradient(circle at center,var(--t-bg) 0 35%,transparent 75%);animation:golSome 2.6s ease forwards}
+.goal-burst span{font:800 clamp(44px,7vw,84px)/1 Manrope;letter-spacing:-2px;color:var(--t-fg);animation:golTexto 2.6s cubic-bezier(.2,.9,.3,1.3) forwards}
+.goal-burst small{font:700 13px "DM Sans";letter-spacing:.2em;text-transform:uppercase;color:var(--t-muted)}
+/* Letras do GALO alternando preto e branco; o contorno da cor oposta deixa as duas legíveis em qualquer tema */
+.goal-burst small b{font:800 20px Manrope;letter-spacing:.12em}
+.goal-burst small b.preta{color:#111;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff}
+.goal-burst small b.branca{color:#fff;text-shadow:-1px -1px 0 #111,1px -1px 0 #111,-1px 1px 0 #111,1px 1px 0 #111}
+@keyframes golNumero{0%{transform:scale(1)}35%{transform:scale(1.7) translateY(-6px);color:var(--red)}100%{transform:none}}
+@keyframes golNumeroRival{0%,60%{color:var(--t-muted)}100%{color:inherit}}
+@keyframes golPisca{50%{box-shadow:inset 0 0 0 3px var(--red)}}
+@keyframes golTexto{0%{transform:scale(.3) rotate(-8deg);opacity:0}18%{transform:scale(1.12) rotate(-3deg);opacity:1}30%,80%{transform:rotate(-3deg)}100%{transform:scale(1.4) rotate(-3deg);opacity:0}}
+@keyframes golSome{0%,80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .ticket.goal-galo,.goal-burst,.goal-burst span{animation:none}
+  .goal-burst{display:none}
+  .score-num.is-new{animation:none;color:var(--red)}
+}
 .next-match-teams{font:800 clamp(26px,3.4vw,44px)/1.05 Manrope;letter-spacing:-1.2px;margin:0;overflow-wrap:anywhere}
 .next-match-teams.is-message{font-size:clamp(20px,2.2vw,26px);letter-spacing:-.5px}
 .next-match-meta{font-size:13px;color:var(--t-soft);margin:0}
@@ -540,6 +563,14 @@ body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1
 .ticket-link{background:none;border:0;padding:4px 0;color:var(--t-soft);font:600 12px "DM Sans",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ticket-link:hover{color:var(--t-fg)}
 .ticket-link:focus-visible{outline:2px solid var(--t-fg);outline-offset:3px;border-radius:4px}
+/* Botão dos avisos (push) com um sininho; ligado, o sino fica vermelho */
+.push-btn{display:inline-flex;align-items:center;gap:5px}
+.push-btn::before{content:"";width:13px;height:13px;flex-shrink:0;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a6 6 0 0 0-6 6v4l-2 4h16l-2-4V8a6 6 0 0 0-6-6zm-2 17a2 2 0 0 0 4 0z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a6 6 0 0 0-6 6v4l-2 4h16l-2-4V8a6 6 0 0 0-6-6zm-2 17a2 2 0 0 0 4 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+.push-btn[aria-pressed="true"]::before{background:var(--red)}
+.push-btn:disabled{opacity:.6;cursor:wait}
+.push-note{flex-basis:100%;margin:0;font-size:12px;color:var(--t-soft)}
 .last-match{flex-basis:100%}
 
 /* Cartões do topo: últimos 5 jogos e posição no Brasileirão */

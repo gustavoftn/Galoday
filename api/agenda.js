@@ -4,7 +4,7 @@
 const football = require("./football.js");
 
 const SUPABASE_URL = "https://pxjgybtipdgxamchzpbh.supabase.co";
-// Chave publicável (a mesma do script.js); a proteção dos dados é feita pelas políticas RLS
+// Chave publicável (a mesma do js/script.js); a proteção dos dados é feita pelas políticas RLS
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_fK6QyLga4HbsRg104vg_Iw_6UCsXXbB";
 
 // Chama o handler de api/football.js sem passar pela rede e devolve o JSON que ele responderia
