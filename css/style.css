@@ -606,14 +606,14 @@ body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1
     --win-text:#15803d;--draw-text:#a16207;--loss-text:#b91c1c;--scheduled-text:#5f6265;
     --notice-bg:#fdecec;--notice-line:#f2b8bb;--notice-text:#7a1015;
     --t-bg:#ffffff;--t-fg:#111111;--t-soft:#333333;--t-muted:#555555;--t-label:#6b6b6b;--t-perf:#cfcfca;--edge:#dcdcd8;--t-btn-bg:#111111;--t-btn-fg:#ffffff;--t-btn-hover:#333333}
-[data-theme="light"] body,[data-theme="light"] #intro{background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.018) 0 140px,transparent 140px 280px)}
+[data-theme="light"] body,[data-theme="light"] #intro{background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.055) 0 140px,transparent 140px 280px)}
 /* "Galo" no título: bloco preto com letra branca */
 [data-theme="light"] h1 span{background:#111;color:#fff}
 [data-theme="light"] .standings-table tr.galo td{background:rgba(0,0,0,.06)}
 [data-theme="light"] .zona-lib td.standings-rank::before,[data-theme="light"] .zone-legend .zona-lib i,[data-theme="light"] .zona-pre td.standings-rank::before,[data-theme="light"] .zone-legend .zona-pre i{background:#111}
 [data-theme="light"] .zona-sul td.standings-rank::before,[data-theme="light"] .zone-legend .zona-sul i{background:#9a9a9a}
 [data-theme="light"] .zona-z4 td.standings-rank::before,[data-theme="light"] .zone-legend .zona-z4 i{background:repeating-linear-gradient(180deg,#555 0 3px,transparent 3px 6px)}
-[data-theme="light"] .site-footer::before{background-image:linear-gradient(var(--bg) 1px,transparent 1px),linear-gradient(90deg,var(--bg) 1px,transparent 1px),repeating-linear-gradient(90deg,#e4e4e1 0 70px,#ececea 70px 140px)}
+[data-theme="light"] .site-footer::before{background-image:linear-gradient(var(--bg) 1px,transparent 1px),linear-gradient(90deg,var(--bg) 1px,transparent 1px),repeating-linear-gradient(90deg,#d4d4cf 0 70px,#ececea 70px 140px)}
 [data-theme="light"] .modal-backdrop{background:rgba(0,0,0,.45)}
 @media (max-width:900px){
   [data-theme="light"] .top-nav{box-shadow:0 -6px 20px rgba(0,0,0,.06)}
