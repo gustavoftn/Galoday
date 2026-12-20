@@ -182,10 +182,14 @@
 
       <section id="standingsView" class="content-view hidden">
         <div class="standings-heading">
-          <h2>Classificação do Brasileirão Série A</h2>
+          <div>
+            <h2>Classificação do Brasileirão Série A <span id="standingsYear"></span></h2>
+            <p class="subtitle hidden" id="standingsNote"></p>
+          </div>
           <span class="sim-tag hidden" id="simTag">Tabela simulada</span>
+          <div class="view-switch season-switch hidden" id="standingsSeasons" role="group" aria-label="Temporada da tabela"></div>
         </div>
-        <div class="standings-layout">
+        <div class="standings-layout" id="standingsLayout">
           <div class="standings-panel">
             <div class="standings-table-wrap">
               <table class="standings-table">
@@ -217,6 +221,7 @@
             <h2>Aproveitamento</h2>
             <p class="subtitle">Pontos conquistados ÷ pontos possíveis (3 por jogo), só com partidas finalizadas.</p>
           </div>
+          <div class="view-switch season-switch hidden" id="perfSeasons" role="group" aria-label="Temporada"></div>
         </div>
         <div id="performanceBody"></div>
       </section>

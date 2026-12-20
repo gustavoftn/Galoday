@@ -22,14 +22,18 @@ async function getJson(url) {
   return r.json();
 }
 
-async function getStandings() {
+// Sem temporada, a ESPN devolve a que ela considera atual (a anterior continua "atual"
+// até o campeonato novo começar). Devolve { temporada, tabela }.
+async function getStandings(temporada) {
   try {
+    const q = temporada ? `?season=${temporada}` : "";
     let data;
     try {
-      data = await getJson("https://site.web.api.espn.com/apis/v2/sports/soccer/bra.1/standings");
+      data = await getJson(`https://site.web.api.espn.com/apis/v2/sports/soccer/bra.1/standings${q}`);
     } catch (_) {
-      data = await getJson(`${BASE}/bra.1/standings`);
+      data = await getJson(`${BASE}/bra.1/standings${q}`);
     }
+    const ano = Number(data.children?.[0]?.standings?.season || data.standings?.season || data.season?.year) || temporada || null;
 
     const entries =
       data.children?.[0]?.standings?.entries ||
@@ -62,9 +66,9 @@ async function getStandings() {
     }).filter((club) => club.name);
 
     standings.sort((a, b) => (a.rank || 999) - (b.rank || 999));
-    return standings;
+    return { temporada: ano, tabela: standings };
   } catch (error) {
-    return [];
+    return { temporada: temporada || null, tabela: [] };
   }
 }
 
@@ -117,10 +121,18 @@ const time = (c) => ({
 
 // Rodada atual do Brasileirão (todos os jogos, não só os do Galo), para o simulador.
 // Sem filtro de data, a ESPN devolve a rodada em andamento ou a próxima.
-async function getRodada() {
+// Na virada do ano ela ainda devolve a última rodada do ano anterior; com "ano", pega os
+// jogos daquele ano e fica com a primeira rodada ainda não jogada (jogos até 4 dias depois do primeiro).
+async function getRodada(ano) {
   try {
-    const data = await getJson(`${BASE}/bra.1/scoreboard`);
-    return (data.events || []).map((event) => {
+    const data = await getJson(`${BASE}/bra.1/scoreboard${ano ? `?dates=${ano}` : ""}`);
+    let eventos = data.events || [];
+    if (ano) {
+      const abertos = eventos.filter((e) => (e.competitions?.[0]?.status?.type || e.status?.type)?.state === "pre");
+      const inicio = Math.min(...abertos.map((e) => Date.parse(e.date)));
+      eventos = Number.isFinite(inicio) ? abertos.filter((e) => Date.parse(e.date) - inicio < 4 * 864e5) : [];
+    }
+    return eventos.map((event) => {
       const competition = event.competitions?.[0] || {};
       const home = competition.competitors?.find((c) => c.homeAway === "home");
       const away = competition.competitors?.find((c) => c.homeAway === "away");
@@ -152,6 +164,8 @@ module.exports = async function handler(req, res) {
   let teamId = null;
   let standings = [];
   let rodada = [];
+  let temporada = null;
+  let anterior = null;
   // Classificação e rodada não dependem do ID do Galo: começam já, em paralelo com o resto
   const extras = Promise.all([getStandings(), getRodada()]);
 
@@ -231,7 +245,28 @@ module.exports = async function handler(req, res) {
       }
     });
 
-    [standings, rodada] = await extras;
+    let tabelaEspn;
+    [tabelaEspn, rodada] = await extras;
+    standings = tabelaEspn.tabela;
+    temporada = tabelaEspn.temporada;
+
+    // Temporada nova: se a tabela da ESPN já terminou (todos com 38 jogos) e o Galo já tem
+    // jogo do Brasileirão marcado num ano seguinte, passa a mostrar a tabela e a rodada desse ano.
+    // A tabela final da temporada anterior vai junto, para quem quiser consultar.
+    const encerrada = standings.length > 0 && standings.every((c) => c.played >= 38);
+    const proximoBra = matches
+      .filter((m) => m.competition.code === "BRA" && !["FINISHED", "CANCELLED", "POSTPONED"].includes(m.status))
+      .sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate))[0];
+    const anoNovo = proximoBra ? new Date(proximoBra.utcDate).getUTCFullYear() : null;
+    if (encerrada && temporada && anoNovo > temporada) {
+      const [nova, rodadaNova] = await Promise.all([getStandings(anoNovo), getRodada(anoNovo)]);
+      if (nova.tabela.length) {
+        anterior = { temporada, standings };
+        temporada = anoNovo;
+        standings = nova.tabela;
+        if (rodadaNova.length) rodada = rodadaNova;
+      }
+    }
 
     // 3) Remove jogos duplicados
     const unique = new Map();
@@ -263,18 +298,25 @@ module.exports = async function handler(req, res) {
       crest,
       teamId,
       matches,
+      temporada,
       standings,
+      // Tabela final do ano anterior, só enquanto a temporada nova não termina de começar
+      anterior,
       rodada,
       errors,
       avisos
     });
 
   } catch (error) {
-    [standings, rodada] = await extras;
+    let tabelaEspn;
+    [tabelaEspn, rodada] = await extras;
+    standings = tabelaEspn.tabela;
+    temporada = tabelaEspn.temporada;
     return res.status(500).json({
       success: false,
       error: error.message || "Erro ao carregar dados do futebol",
       matches,
+      temporada,
       standings,
       rodada,
       errors,
