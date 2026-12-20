@@ -7,6 +7,11 @@ const state = {
   matches: [],
   team: null,
   standings: [],
+  // Ano da tabela que a API mandou e, na virada da temporada, a tabela final do ano anterior
+  temporada: null,
+  anterior: null,
+  standingsAno: null, // temporada escolhida na Classificação (null = a atual)
+  perfAno: null,      // temporada escolhida no Aproveitamento (null = a atual)
   month: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   // Data de hoje em Brasília (toISOString daria a data em UTC, já "amanhã" depois das 21h)
   selectedDate: new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(new Date()),
@@ -149,6 +154,8 @@ async function loadMatches({ silent = false } = {}){
     state.team = { name: "Clube Atlético Mineiro", shortName: "Atlético-MG" };
     state.standings = Array.isArray(data.standings) ? data.standings : [];
     state.rodada = Array.isArray(data.rodada) ? data.rodada : [];
+    state.temporada = Number(data.temporada) || null;
+    state.anterior = data.anterior?.standings?.length ? data.anterior : null;
 
   } catch(e) {
     errors.push(`ESPN: ${e.message}`);
@@ -200,7 +207,23 @@ function galoNaTabela(){
   const list = state.standings || [];
   const g = list.find(c => isGalo({ name: c.name }));
   const encerrado = list.length === 20 && list.every(c => c.played >= 38);
-  return g ? { ...g, pos: Number(g.rank) || list.indexOf(g) + 1, encerrado } : null;
+  const naoComecou = list.length > 0 && list.every(c => !c.played);
+  return g ? { ...g, pos: Number(g.rank) || list.indexOf(g) + 1, encerrado, naoComecou } : null;
+}
+
+// Primeiro jogo do Galo no Brasileirão da temporada atual que ainda não aconteceu
+function primeiroJogoBra(){
+  const now=Date.now();
+  return state.matches.find(m=>m.competition?.code==="BRA" && isUpcoming(m,now)) || null;
+}
+
+const anoDe = (m) => Number(localDate(m.utcDate,{year:"numeric"}));
+
+// Botões de temporada: [2027] [2026]
+function seasonButtons(box, anos, atual, attr){
+  box.classList.toggle("hidden", anos.length < 2);
+  box.innerHTML = anos.length < 2 ? "" : anos.map(a =>
+    `<button class="view-btn${a===atual?" active":""}" type="button" ${attr}="${a}" aria-pressed="${a===atual}">${a}</button>`).join("");
 }
 
 function renderSummary(){
@@ -271,7 +294,12 @@ function renderForm(tabela){
     }).join("");
     note.textContent=`${n.win} ${n.win===1?"vitória":"vitórias"}, ${n.draw} ${n.draw===1?"empate":"empates"}, ${n.loss} ${n.loss===1?"derrota":"derrotas"}`;
   }
-  if(tabela){
+  if(tabela?.naoComecou){
+    // Temporada nova ainda sem jogos: a ordem da tabela é só alfabética
+    const estreia=primeiroJogoBra();
+    $("#tablePos").textContent="—";
+    $("#tableNote").textContent=`Brasileirão ${state.temporada||""} começa${estreia?` em ${localDate(estreia.utcDate,{day:"2-digit",month:"2-digit"})}`:" em breve"}`.replace("  "," ");
+  }else if(tabela){
     $("#tablePos").textContent=`${tabela.pos}º`;
     $("#tableNote").textContent=`${tabela.points} pontos em ${tabela.played} jogos${tabela.encerrado?", posição final":""}`;
   }else{
@@ -490,7 +518,12 @@ function renderPerformance(){
   const geral = novo("Geral"), casa = novo(), fora = novo(), porComp = new Map();
   // Segue o filtro de competição (a situação não se aplica: só conta jogo finalizado)
   const filtroComp = state.competition !== "all";
-  const jogos = state.matches.filter(m => resultOf(m) && (!filtroComp || m.competition?.code === state.competition)); // já em ordem de data
+  // Uma temporada por vez (ano do jogo). Abre na temporada atual; as anteriores ficam nos botões.
+  const anoAtual = state.temporada || (state.matches.length ? anoDe(state.matches[state.matches.length - 1]) : new Date().getFullYear());
+  const anos = [...new Set([anoAtual, ...state.matches.filter(resultOf).map(anoDe)])].sort((a, b) => b - a);
+  const ano = anos.includes(state.perfAno) ? state.perfAno : anoAtual;
+  seasonButtons($("#perfSeasons"), anos, ano, "data-perf-ano");
+  const jogos = state.matches.filter(m => resultOf(m) && anoDe(m) === ano && (!filtroComp || m.competition?.code === state.competition)); // já em ordem de data
   const nomeComp = filtroComp ? (state.matches.find(m => m.competition?.code === state.competition)?.competition?.name || "") : "";
   jogos.forEach(m => {
     const r = resultOf(m), s = m.score.fullTime, emCasa = isGalo(m.homeTeam);
@@ -501,7 +534,16 @@ function renderPerformance(){
     if(!porComp.has(k)) porComp.set(k, novo(m.competition?.name || "Outros"));
     soma(porComp.get(k), r, gf, gc);
   });
-  if(!geral.j){ box.innerHTML = `<p class="empty-state">${filtroComp ? "Ainda não há jogos finalizados nesta competição. Mude o filtro de competição." : "Ainda não há jogos finalizados para calcular o aproveitamento."}</p>`; return; }
+  if(!geral.j){
+    const estreia = state.matches.find(m => anoDe(m) === ano && !resultOf(m) && (!filtroComp || m.competition?.code === state.competition) && isUpcoming(m, Date.now()));
+    const adv = estreia ? (isGalo(estreia.homeTeam) ? estreia.awayTeam : estreia.homeTeam) : null;
+    const quando = estreia ? ` A estreia é em ${localDate(estreia.utcDate, { day: "2-digit", month: "2-digit" })}, contra o ${teamName(adv)}.` : "";
+    const outra = anos.length > 1 ? ` Toque em ${anos.find(a => a !== ano)} para ver a temporada anterior.` : "";
+    box.innerHTML = `<p class="empty-state">${filtroComp
+      ? `Ainda não há jogos finalizados nesta competição em ${ano}.${quando} Mude o filtro de competição ou a temporada.`
+      : `O Galo ainda não jogou em ${ano}.${quando}${outra}`}</p>`;
+    return;
+  }
 
   const pts = g => g.v * 3 + g.e;
   const pct = g => g.j ? pts(g) / (g.j * 3) * 100 : 0;
@@ -518,7 +560,7 @@ function renderPerformance(){
 
   const hero = `<article class="perf-hero">
     <div class="perf-hero-main">
-      <span class="perf-label">${filtroComp ? `Aproveitamento: ${esc(nomeComp)}` : "Aproveitamento geral"}</span>
+      <span class="perf-label">${filtroComp ? `Aproveitamento: ${esc(nomeComp)}` : "Aproveitamento geral"} em ${ano}</span>
       <strong>${fmt(geral)}</strong>
       <small>${pts(geral)} de ${geral.j * 3} pontos em ${geral.j} jogos</small>
     </div>
@@ -571,8 +613,17 @@ state.sim = new Map();
 const jogoAberto = (m) => ["SCHEDULED", "TIMED"].includes(m.status);
 
 // Tabela com os placares simulados somados. Desempate: pontos, vitórias, saldo, gols marcados.
+// Tabela mostrada: a da temporada atual (com o simulador) ou a final do ano anterior
+function tabelaEscolhida(){
+  const anterior = state.anterior && state.standingsAno === state.anterior.temporada;
+  return anterior ? { ano: state.anterior.temporada, lista: state.anterior.standings, atual: false }
+    : { ano: state.temporada, lista: state.standings || [], atual: true };
+}
+
 function simulatedTable(){
-  const base = (state.standings || []).map((c, i) => ({ ...c, baseRank: Number(c.rank) || i + 1 }));
+  const { lista, atual } = tabelaEscolhida();
+  if(!atual) return { list: lista.map((c, i) => ({ ...c, pos: Number(c.rank) || i + 1, delta: 0 })), ativos: 0 };
+  const base = lista.map((c, i) => ({ ...c, baseRank: Number(c.rank) || i + 1 }));
   const porId = new Map(base.map(c => [String(c.id), c]));
   const soma = (c, gm, gc) => {
     c.played++; c.goalsFor += gm; c.goalsAgainst += gc; c.goalDifference = c.goalsFor - c.goalsAgainst;
@@ -598,7 +649,18 @@ function renderStandings(){
   if(!body) return;
 
   const { list, ativos } = simulatedTable();
+  const escolhida = tabelaEscolhida();
   $("#simTag").classList.toggle("hidden", !ativos);
+  $("#standingsYear").textContent = escolhida.ano || "";
+  $("#standingsLayout").classList.toggle("sem-sim", !escolhida.atual);
+  seasonButtons($("#standingsSeasons"), state.anterior ? [state.temporada, state.anterior.temporada] : [], escolhida.ano, "data-tabela-ano");
+  // Temporada nova sem jogos: todos zerados, em ordem alfabética
+  const zerada = escolhida.atual && list.length > 0 && list.every(c => !c.played) && !ativos;
+  const estreia = zerada ? primeiroJogoBra() : null;
+  const nota = $("#standingsNote");
+  nota.classList.toggle("hidden", !zerada && escolhida.atual);
+  nota.textContent = !escolhida.atual ? `Classificação final de ${escolhida.ano}.`
+    : zerada ? `A tabela começa a contar na 1ª rodada${estreia ? `, em ${localDate(estreia.utcDate, { day: "2-digit", month: "2-digit" })}` : ""}. Até lá, os times aparecem em ordem alfabética.` : "";
   if(!list.length){
     body.innerHTML = `<tr><td colspan="11" class="empty-state standings-empty">A classificação aparece aqui quando a ESPN publicar a tabela.</td></tr>`;
     $("#zoneLegend").innerHTML = "";
@@ -607,9 +669,9 @@ function renderStandings(){
 
   body.innerHTML = list.map((c, i) => {
     const galo = isGalo({ name: c.name });
-    const zona = zonaDe(c.pos, list.length);
+    const zona = zerada ? null : zonaDe(c.pos, list.length);
     // Linha mais forte onde uma zona acaba e outra começa
-    const proxima = list[i + 1] ? zonaDe(c.pos + 1, list.length) : zona;
+    const proxima = zerada ? null : list[i + 1] ? zonaDe(c.pos + 1, list.length) : zona;
     const corte = proxima !== zona ? " zone-end" : "";
     const crest = crestImg(c.crest, 48);
     const pct = c.played ? Math.round(c.points / (c.played * 3) * 100) : 0;
@@ -627,7 +689,7 @@ function renderStandings(){
     </tr>`;
   }).join("");
 
-  $("#zoneLegend").innerHTML = list.length === 20
+  $("#zoneLegend").innerHTML = list.length === 20 && !zerada
     ? ZONAS.map(z => `<li class="${z.cls}"><i></i>${z.nome} (${z.de}º a ${z.ate}º)</li>`).join("") +
       `<li class="zone-note">As vagas podem mudar conforme os campeões da Copa do Brasil e da Libertadores.</li>`
     : "";
@@ -998,7 +1060,14 @@ window.addEventListener("popstate", applyHash);
 buildModal();
 
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
-$("#seasonBtn").addEventListener("click",()=>setView("performance"));
+$("#seasonBtn").addEventListener("click",()=>{
+  // "Ver o aproveitamento do ano": abre no ano que acabou de terminar
+  const last=[...state.matches].reverse().find(m=>resultOf(m));
+  if(last) state.perfAno=anoDe(last);
+  setView("performance");
+});
+$("#perfSeasons").addEventListener("click",e=>{const b=e.target.closest("[data-perf-ano]");if(!b)return;state.perfAno=Number(b.dataset.perfAno);renderPerformance()});
+$("#standingsSeasons").addEventListener("click",e=>{const b=e.target.closest("[data-tabela-ano]");if(!b)return;state.standingsAno=Number(b.dataset.tabelaAno);renderStandings()});
 // Filtros: no celular ficam recolhidos atrás de um botão
 $("#filtersToggle").addEventListener("click",()=>{
   const aberto=$("#toolbar").classList.toggle("open");

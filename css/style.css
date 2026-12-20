@@ -636,3 +636,8 @@ html.tema-trocando *,html.tema-trocando *::before,html.tema-trocando *::after{tr
 
 /* Ingresso e cartões de resumo aparecem só na aba Calendário */
 .only-home-hidden{display:none!important}
+
+/* Seletor de temporada (Classificação e Aproveitamento) */
+.season-switch{margin-left:auto}
+.standings-layout.sem-sim{grid-template-columns:1fr}
+.standings-layout.sem-sim .sim-panel{display:none}
