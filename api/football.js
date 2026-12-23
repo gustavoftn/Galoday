@@ -8,16 +8,6 @@ const LIGAS = [
   { nome: "Campeonato Mineiro", sigla: "MIN", codigo: "bra.camp.mineiro" },
 ];
 
-// Categorias de base. A ESPN trata cada uma como um clube à parte, com ID próprio.
-// Os jogos vão no campo "outros" da resposta, separados de "matches" (time principal), que alimenta
-// também os avisos no celular e a agenda. A ESPN não publica o futebol feminino do Galo.
-const LIGAS_BASE = [
-  { nome: "Copinha Sub-20", sigla: "COP20", codigo: "bra.saopaulo_youth_cup", time: "18517", faixa: "Sub-20" },
-  { nome: "Brasileirão Sub-20", sigla: "BRA20", codigo: "bra.brasileiro_u20", time: "18517", faixa: "Sub-20" },
-  { nome: "Copa do Brasil Sub-20", sigla: "CDB20", codigo: "bra.copa_do_brazil_u20", time: "18517", faixa: "Sub-20" },
-  { nome: "Copa do Brasil Sub-17", sigla: "CDB17", codigo: "bra.copa_do_brazil_u17", time: "18856", faixa: "Sub-17" },
-];
-
 const norm = (s) =>
   String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -129,78 +119,6 @@ const time = (c) => ({
   crest: logo(c?.team),
 });
 
-// Agenda (jogos passados e futuros) de um time em uma competição
-async function getAgenda(liga, teamId) {
-  const base = `${BASE}/${liga.codigo}/teams/${teamId}/schedule`;
-
-  const [passados, futuros] = await Promise.allSettled([
-    getJson(base),
-    getJson(`${base}?fixture=true`),
-  ]);
-
-  if (passados.status === "rejected" && futuros.status === "rejected") {
-    throw passados.reason;
-  }
-
-  const eventos = [
-    ...(passados.status === "fulfilled" ? passados.value.events || [] : []),
-    ...(futuros.status === "fulfilled" ? futuros.value.events || [] : []),
-  ];
-
-  return eventos.map((event) => {
-    const competition = event.competitions?.[0] || {};
-    const home = competition.competitors?.find((c) => c.homeAway === "home");
-    const away = competition.competitors?.find((c) => c.homeAway === "away");
-    const status = mapStatus(competition.status?.type || event.status?.type);
-    // Placar também durante o jogo (ao vivo e intervalo), não só no fim
-    const temPlacar = ["FINISHED", "IN_PLAY", "PAUSED"].includes(status);
-
-    return {
-      id: `${liga.sigla}-${event.id}`,
-      eventId: String(event.id),
-      liga: liga.codigo,
-      utcDate: event.date || competition.date,
-      status,
-      homeTeam: time(home),
-      awayTeam: time(away),
-      competition: { name: liga.nome, code: liga.sigla },
-      venue: competition.venue?.fullName || "Estádio a confirmar",
-      // Minuto do jogo em andamento, ex.: "67'"
-      clock: status === "IN_PLAY" ? (competition.status?.displayClock || event.status?.displayClock || null) : null,
-      score: {
-        fullTime: {
-          home: temPlacar ? lerGols(home?.score) : null,
-          away: temPlacar ? lerGols(away?.score) : null
-        }
-      },
-      source: "espn"
-    };
-  });
-}
-
-// "Atlético MG U20" vira "Atlético-MG" e "Avaí U17" vira "Avaí": a faixa de idade já aparece à parte
-function timeDaBase(t, crest) {
-  if (ehGalo(t)) return { name: "Atlético-MG", shortName: "Atlético-MG", crest };
-  const semFaixa = (n) => n?.replace(/\s+[SU]-?\d{2}$/i, "");
-  return { ...t, name: semFaixa(t.name), shortName: semFaixa(t.shortName) };
-}
-
-// Jogos da base. Uma competição que falhar só fica de fora: nunca derruba o resto do site.
-async function getBase() {
-  const resultados = await Promise.allSettled(LIGAS_BASE.map((liga) => getAgenda(liga, liga.time)));
-  const unicos = new Map();
-  const avisos = [];
-  resultados.forEach((r, i) => {
-    const liga = LIGAS_BASE[i];
-    if (r.status === "rejected") {
-      avisos.push(`${liga.nome}: ${r.reason?.message || "Erro ao buscar agenda"}`);
-      return;
-    }
-    r.value.forEach((m) => unicos.set(m.id, { ...m, time: "base", faixa: liga.faixa }));
-  });
-  return { jogos: [...unicos.values()], avisos };
-}
-
 // Rodada atual do Brasileirão (todos os jogos, não só os do Galo), para o simulador.
 // Sem filtro de data, a ESPN devolve a rodada em andamento ou a próxima.
 // Na virada do ano ela ainda devolve a última rodada do ano anterior; com "ano", pega os
@@ -250,7 +168,6 @@ module.exports = async function handler(req, res) {
   let anterior = null;
   // Classificação e rodada não dependem do ID do Galo: começam já, em paralelo com o resto
   const extras = Promise.all([getStandings(), getRodada()]);
-  const base = getBase();
 
   try {
     // 1) Descobre o ID do Atlético-MG na ESPN
@@ -269,7 +186,53 @@ module.exports = async function handler(req, res) {
 
     // 2) Agenda do Galo em cada competição
     const resultados = await Promise.allSettled(
-      LIGAS.map((liga) => getAgenda(liga, teamId))
+      LIGAS.map(async (liga) => {
+        const base = `${BASE}/${liga.codigo}/teams/${teamId}/schedule`;
+
+        const [passados, futuros] = await Promise.allSettled([
+          getJson(base),
+          getJson(`${base}?fixture=true`),
+        ]);
+
+        if (passados.status === "rejected" && futuros.status === "rejected") {
+          throw passados.reason;
+        }
+
+        const eventos = [
+          ...(passados.status === "fulfilled" ? passados.value.events || [] : []),
+          ...(futuros.status === "fulfilled" ? futuros.value.events || [] : []),
+        ];
+
+        return eventos.map((event) => {
+          const competition = event.competitions?.[0] || {};
+          const home = competition.competitors?.find((c) => c.homeAway === "home");
+          const away = competition.competitors?.find((c) => c.homeAway === "away");
+          const status = mapStatus(competition.status?.type || event.status?.type);
+          // Placar também durante o jogo (ao vivo e intervalo), não só no fim
+          const temPlacar = ["FINISHED", "IN_PLAY", "PAUSED"].includes(status);
+
+          return {
+            id: `${liga.sigla}-${event.id}`,
+            eventId: String(event.id),
+            liga: liga.codigo,
+            utcDate: event.date || competition.date,
+            status,
+            homeTeam: time(home),
+            awayTeam: time(away),
+            competition: { name: liga.nome, code: liga.sigla },
+            venue: competition.venue?.fullName || "Estádio a confirmar",
+            // Minuto do jogo em andamento, ex.: "67'"
+            clock: status === "IN_PLAY" ? (competition.status?.displayClock || event.status?.displayClock || null) : null,
+            score: {
+              fullTime: {
+                home: temPlacar ? lerGols(home?.score) : null,
+                away: temPlacar ? lerGols(away?.score) : null
+              }
+            },
+            source: "espn"
+          };
+        });
+      })
     );
 
     resultados.forEach((resultado, index) => {
@@ -305,12 +268,6 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    const daBase = await base;
-    const outros = daBase.jogos
-      .map((m) => ({ ...m, homeTeam: timeDaBase(m.homeTeam, crest), awayTeam: timeDaBase(m.awayTeam, crest) }))
-      .sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
-    avisos.push(...daBase.avisos);
-
     // 3) Remove jogos duplicados
     const unique = new Map();
 
@@ -327,7 +284,7 @@ module.exports = async function handler(req, res) {
 
     // 4) Retorna os dados
     // Com jogo em andamento, o cache dura 30 s para o placar ao vivo; fora disso, 5 min
-    const aoVivo = [...matches, ...outros].some((m) => m.status === "IN_PLAY" || m.status === "PAUSED");
+    const aoVivo = matches.some((m) => m.status === "IN_PLAY" || m.status === "PAUSED");
     res.setHeader("Cache-Control", aoVivo
       ? "s-maxage=30, stale-while-revalidate=30"
       : "s-maxage=300, stale-while-revalidate=600");
@@ -341,8 +298,6 @@ module.exports = async function handler(req, res) {
       crest,
       teamId,
       matches,
-      // Jogos da base (Sub-20 e Sub-17)
-      outros,
       temporada,
       standings,
       // Tabela final do ano anterior, só enquanto a temporada nova não termina de começar

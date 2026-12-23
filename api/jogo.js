@@ -7,10 +7,6 @@ const LIGAS_VALIDAS = new Set([
   "conmebol.libertadores",
   "conmebol.sudamericana",
   "bra.camp.mineiro",
-  "bra.saopaulo_youth_cup",
-  "bra.brasileiro_u20",
-  "bra.copa_do_brazil_u20",
-  "bra.copa_do_brazil_u17",
 ]);
 
 async function getJson(url) {
