@@ -44,6 +44,13 @@ async function jogosCadastrados() {
   }
 }
 
+// A agenda é só do time principal: jogos da base e do feminino cadastrados à mão ficam de fora
+// (mesma regra de timeDoCadastro em js/script.js)
+const ehDoPrincipal = (m) =>
+  !/femin|\bsub[\s-]?\d{2}\b|copinha|copa sao paulo/.test(
+    [m.competition?.name, m.homeTeam?.shortName, m.awayTeam?.shortName].join(" ")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
+
 const dataBrasilia = (iso) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
 const nome = (t) => (t?.shortName || t?.name || "A definir").trim();
@@ -67,7 +74,7 @@ module.exports = async function handler(req, res) {
 
   // Jogo cadastrado só entra se a ESPN não tiver jogo do Galo no mesmo dia (o Galo joga no máximo uma vez por dia)
   const diasEspn = new Set(espn.map((m) => dataBrasilia(m.utcDate)));
-  const jogos = [...espn, ...manuais.filter((m) => !diasEspn.has(dataBrasilia(m.utcDate)))]
+  const jogos = [...espn, ...manuais.filter((m) => ehDoPrincipal(m) && !diasEspn.has(dataBrasilia(m.utcDate)))]
     .filter((m) => m.utcDate && !["CANCELLED", "cancelado"].includes(m.status))
     .sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
 

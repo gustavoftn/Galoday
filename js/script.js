@@ -16,6 +16,7 @@ const state = {
   // Data de hoje em Brasília (toISOString daria a data em UTC, já "amanhã" depois das 21h)
   selectedDate: new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(new Date()),
   view: "calendar",
+  time: "all", // all, principal, base ou feminino
   competition: "all",
   status: "all"
 };
@@ -43,7 +44,16 @@ const localTime = (iso) => new Date(iso).toLocaleTimeString("pt-BR",{hour:"2-dig
 
 const matchDate = (m) => localDateKey(m.utcDate);
 
+// Time de cada jogo: o principal (padrão), a base (com a faixa de idade) ou o feminino
+const TIMES = { principal: "Principal", base: "Base", feminino: "Feminino" };
+const timeDe = (m) => m.time || "principal";
+const doPrincipal = (m) => timeDe(m) === "principal";
+const timeOk = (m) => state.time === "all" || timeDe(m) === state.time;
+// Etiqueta curta para os jogos que não são do time principal, ex.: "Sub-20"
+const etiqueta = (m) => doPrincipal(m) ? "" : timeDe(m) === "feminino" ? "Fem." : (m.faixa || "Base");
+
 const visibleMatches = () => state.matches.filter(m => {
+  if(!timeOk(m)) return false;
   const compOk = state.competition === "all" || m.competition?.code === state.competition;
   const statusOk = state.status === "all" || (state.status === "upcoming" ? !["FINISHED","CANCELLED","POSTPONED","AWARDED"].includes(m.status) : m.status === state.status);
   return compOk && statusOk;
@@ -91,6 +101,14 @@ function colorClass(m){
 }
 
 // ---------- Carregar jogos ----------
+// No cadastro manual, o time sai do texto: "Brasileirão Feminino", "Mineiro Sub-20", "Copinha"…
+function timeDoCadastro(row){
+  const texto = normalizeName([row.competicao, row.mandante, row.visitante].join(" "));
+  const faixa = texto.match(/\bsub[\s-]?(\d{2})\b/)?.[1] || (/copinha|copa sao paulo/.test(texto) ? "20" : null);
+  if(texto.includes("femin")) return { time: "feminino" };
+  return faixa ? { time: "base", faixa: `Sub-${faixa}` } : { time: "principal" };
+}
+
 async function loadManualMatches(){
   const url = `${SUPABASE_URL}/rest/v1/jogos_manuais?select=*&order=data.asc`;
   const res = await fetch(url, {
@@ -125,6 +143,7 @@ async function loadManualMatches(){
       venue: row.estadio || "Estádio a confirmar",
       broadcasts,
       score: { fullTime: { home: hasScore ? row.gols_mandante : null, away: hasScore ? row.gols_visitante : null } },
+      ...timeDoCadastro(row),
       source: "supabase"
     };
   });
@@ -137,7 +156,8 @@ function matchIdentity(m){
   const adv = [m.homeTeam, m.awayTeam]
     .map(t => normalizeName(t?.name || t?.shortName).replace(/[^a-z]/g,"").slice(0,4))
     .filter(n => n && n !== "atle").sort().join("-");
-  return `${matchDate(m)}-${adv}`;
+  // A base e o feminino podem enfrentar o mesmo adversário no mesmo dia que o time principal
+  return `${timeDe(m)}${m.faixa || ""}-${matchDate(m)}-${adv}`;
 }
 
 async function loadMatches({ silent = false } = {}){
@@ -148,7 +168,7 @@ async function loadMatches({ silent = false } = {}){
 
   try {
     const data = await api({});
-    apiMatches = data.matches || [];
+    apiMatches = [...(data.matches || []), ...(data.outros || [])];
     if (data.errors?.length) errors.push(`ESPN: ${data.errors.join("; ")}`);
 
     state.team = { name: "Clube Atlético Mineiro", shortName: "Atlético-MG" };
@@ -192,6 +212,7 @@ async function loadMatches({ silent = false } = {}){
 // ---------- Desenho na tela ----------
 function renderAll(){
   renderSummary();
+  renderTeamFilter();
   renderCompetitionFilter();
   renderCalendar();
   renderSelectedDay();
@@ -227,10 +248,11 @@ function seasonButtons(box, anos, atual, attr){
 }
 
 function renderSummary(){
-  // Próximo e último jogo ignoram os filtros
+  // Próximo e último jogo ignoram os filtros e são sempre do time principal
+  const principais=state.matches.filter(doPrincipal);
   const now=Date.now();
-  const next=state.matches.find(m=>isUpcoming(m,now));
-  const last=[...state.matches].reverse().find(m=>m.status==="FINISHED" && resultOf(m));
+  const next=principais.find(m=>isUpcoming(m,now));
+  const last=[...principais].reverse().find(m=>m.status==="FINISHED" && resultOf(m));
   const teams=$("#nextMatchTeams"), meta=$("#nextMatchMeta"), when=$("#nextMatchWhen");
   const tabela=galoNaTabela();
   const fimDeTemporada=!next && state.loaded && !state.loadFailed && !!tabela?.encerrado;
@@ -263,7 +285,7 @@ function renderSummary(){
   }else if(fimDeTemporada){
     // Entre o último jogo do ano e o primeiro do seguinte: resumo da temporada
     const ano=last ? localDate(last.utcDate,{year:"numeric"}) : "";
-    const doAno=state.matches.filter(m=>resultOf(m) && localDate(m.utcDate,{year:"numeric"})===ano);
+    const doAno=principais.filter(m=>resultOf(m) && localDate(m.utcDate,{year:"numeric"})===ano);
     const n={win:0,draw:0,loss:0}; doAno.forEach(m=>n[resultOf(m)]++);
     const pct=doAno.length ? Math.round((n.win*3+n.draw)/(doAno.length*3)*100) : 0;
     teams.textContent=`Temporada ${ano} encerrada`;
@@ -280,7 +302,7 @@ function renderSummary(){
 // Cartões: últimos 5 resultados e posição no Brasileirão
 function renderForm(tabela){
   const dots=$("#formDots"), note=$("#formNote");
-  const jogos=state.matches.filter(resultOf).slice(-5);
+  const jogos=state.matches.filter(m=>doPrincipal(m) && resultOf(m)).slice(-5);
   if(!jogos.length){
     dots.innerHTML="";
     note.textContent=state.loadFailed ? "Sem dados no momento" : state.loaded ? "Ainda sem jogos finalizados" : "Carregando…";
@@ -362,9 +384,19 @@ function renderLastMatch(last){
   box.classList.remove("hidden");
 }
 
+// O filtro de time só aparece quando há jogos de mais de um time, e só com os times que têm jogo
+function renderTeamFilter(){
+  const times=Object.keys(TIMES).filter(t=>state.matches.some(m=>timeDe(m)===t));
+  if(!times.includes(state.time)) state.time="all";
+  const select=$("#teamFilter");
+  select.innerHTML='<option value="all">Todos os times</option>'+times.map(t=>`<option value="${t}">${TIMES[t]}</option>`).join("");
+  select.value=state.time;
+  $("#teamFilterLabel").classList.toggle("hidden", times.length<2);
+}
+
 function renderCompetitionFilter(){
   const select=$("#competitionFilter"), old=state.competition;
-  const comps=[...new Map(state.matches.filter(m=>m.competition).map(m=>[m.competition.code||m.competition.name,m.competition])).entries()];
+  const comps=[...new Map(state.matches.filter(m=>m.competition && timeOk(m)).map(m=>[m.competition.code||m.competition.name,m.competition])).entries()];
   select.innerHTML='<option value="all">Todas as competições</option>'+comps.map(([key,c])=>`<option value="${esc(key)}">${esc(c.name)}</option>`).join("");
   select.value=[...select.options].some(o=>o.value===old)?old:"all";state.competition=select.value;
 }
@@ -399,6 +431,8 @@ function renderCalendar(){
   const first=new Date(y,m,1), offset=(first.getDay()+6)%7, start=new Date(y,m,1-offset);
   const byDate=new Map();
   visibleMatches().forEach(g=>{const k=matchDate(g);if(!byDate.has(k))byDate.set(k,[]);byDate.get(k).push(g)});
+  // Com mais de um jogo no dia, o do time principal aparece primeiro
+  byDate.forEach(lista=>lista.sort((a,b)=>doPrincipal(b)-doPrincipal(a)));
   const today=localDateKey(new Date().toISOString());
   const rows = (offset + new Date(y,m+1,0).getDate()) > 35 ? 42 : 35;
   let html="";
@@ -406,9 +440,9 @@ function renderCalendar(){
     const d=new Date(start);d.setDate(start.getDate()+i);
     const key=keyOf(d), games=byDate.get(key)||[], g=games[0];
     const classes=["calendar-day",d.getMonth()!==m?"outside":"",key===today?"today":"",key===state.selectedDate?"selected":"",g?"has-match":"",g?colorClass(g):""].filter(Boolean).join(" ");
-    const desc = games.map(x=>`${teamName(x.homeTeam)} x ${teamName(x.awayTeam)}, ${placarOuHora(x)}${resultOf(x)?", "+resultLabel[resultOf(x)]:""}`).join("; ");
+    const desc = games.map(x=>`${etiqueta(x)?etiqueta(x)+": ":""}${teamName(x.homeTeam)} x ${teamName(x.awayTeam)}, ${placarOuHora(x)}${resultOf(x)?", "+resultLabel[resultOf(x)]:""}`).join("; ");
     const label = `${d.toLocaleDateString("pt-BR",{day:"numeric",month:"long"})}${desc?": "+desc:", sem jogo"}`;
-    const jogo = g ? `<span class="cal-game">${crestHtml(opponentOf(g),"cal-crest")}<span class="cal-info"><span class="cal-opp">${esc(teamName(opponentOf(g)))}</span><span class="cal-score">${esc(placarOuHora(g))}</span></span></span>${games.length>1?`<span class="cal-more">+${games.length-1}</span>`:""}` : "";
+    const jogo = g ? `<span class="cal-game">${crestHtml(opponentOf(g),"cal-crest")}<span class="cal-info">${etiqueta(g)?`<span class="cal-tag">${esc(etiqueta(g))}</span>`:""}<span class="cal-opp">${esc(teamName(opponentOf(g)))}</span><span class="cal-score">${esc(placarOuHora(g))}</span></span></span>${games.length>1?`<span class="cal-more">+${games.length-1}</span>`:""}` : "";
     html+=`<button class="${classes}" data-date="${key}" aria-label="${esc(label)}"${key===state.selectedDate?' aria-current="date"':""}><span class="day-number">${d.getDate()}</span>${jogo}</button>`;
   }
   $("#calendarGrid").innerHTML=html;
@@ -474,7 +508,7 @@ function listRow(m){
 
 function renderList(){
   const box = $("#matchesList"); if(!box) return;
-  const compOk = m => state.competition === "all" || m.competition?.code === state.competition;
+  const compOk = m => timeOk(m) && (state.competition === "all" || m.competition?.code === state.competition);
   const now = Date.now();
   const results = state.matches.filter(m => m.status === "FINISHED" && compOk(m))
     .sort((a, b) => new Date(b.utcDate) - new Date(a.utcDate));
@@ -518,12 +552,17 @@ function renderPerformance(){
   const geral = novo("Geral"), casa = novo(), fora = novo(), porComp = new Map();
   // Segue o filtro de competição (a situação não se aplica: só conta jogo finalizado)
   const filtroComp = state.competition !== "all";
+  // Cada time tem o seu aproveitamento: sem filtro de time nem de competição, conta só o principal
+  const time = state.time !== "all" ? state.time
+    : filtroComp ? timeDe(state.matches.find(m => m.competition?.code === state.competition) || {}) : "principal";
+  const doTime = state.matches.filter(m => timeDe(m) === time);
+  const sufixo = time === "principal" ? "" : time === "base" ? " da base" : " do feminino";
   // Uma temporada por vez (ano do jogo). Abre na temporada atual; as anteriores ficam nos botões.
-  const anoAtual = state.temporada || (state.matches.length ? anoDe(state.matches[state.matches.length - 1]) : new Date().getFullYear());
-  const anos = [...new Set([anoAtual, ...state.matches.filter(resultOf).map(anoDe)])].sort((a, b) => b - a);
+  const anoAtual = state.temporada || (doTime.length ? anoDe(doTime[doTime.length - 1]) : new Date().getFullYear());
+  const anos = [...new Set([anoAtual, ...doTime.filter(resultOf).map(anoDe)])].sort((a, b) => b - a);
   const ano = anos.includes(state.perfAno) ? state.perfAno : anoAtual;
   seasonButtons($("#perfSeasons"), anos, ano, "data-perf-ano");
-  const jogos = state.matches.filter(m => resultOf(m) && anoDe(m) === ano && (!filtroComp || m.competition?.code === state.competition)); // já em ordem de data
+  const jogos = doTime.filter(m => resultOf(m) && anoDe(m) === ano && (!filtroComp || m.competition?.code === state.competition)); // já em ordem de data
   const nomeComp = filtroComp ? (state.matches.find(m => m.competition?.code === state.competition)?.competition?.name || "") : "";
   jogos.forEach(m => {
     const r = resultOf(m), s = m.score.fullTime, emCasa = isGalo(m.homeTeam);
@@ -535,13 +574,13 @@ function renderPerformance(){
     soma(porComp.get(k), r, gf, gc);
   });
   if(!geral.j){
-    const estreia = state.matches.find(m => anoDe(m) === ano && !resultOf(m) && (!filtroComp || m.competition?.code === state.competition) && isUpcoming(m, Date.now()));
+    const estreia = doTime.find(m => anoDe(m) === ano && !resultOf(m) && (!filtroComp || m.competition?.code === state.competition) && isUpcoming(m, Date.now()));
     const adv = estreia ? (isGalo(estreia.homeTeam) ? estreia.awayTeam : estreia.homeTeam) : null;
     const quando = estreia ? ` A estreia é em ${localDate(estreia.utcDate, { day: "2-digit", month: "2-digit" })}, contra o ${teamName(adv)}.` : "";
     const outra = anos.length > 1 ? ` Toque em ${anos.find(a => a !== ano)} para ver a temporada anterior.` : "";
     box.innerHTML = `<p class="empty-state">${filtroComp
       ? `Ainda não há jogos finalizados nesta competição em ${ano}.${quando} Mude o filtro de competição ou a temporada.`
-      : `O Galo ainda não jogou em ${ano}.${quando}${outra}`}</p>`;
+      : `O Galo${sufixo} ainda não jogou em ${ano}.${quando}${outra}`}</p>`;
     return;
   }
 
@@ -560,7 +599,7 @@ function renderPerformance(){
 
   const hero = `<article class="perf-hero">
     <div class="perf-hero-main">
-      <span class="perf-label">${filtroComp ? `Aproveitamento: ${esc(nomeComp)}` : "Aproveitamento geral"} em ${ano}</span>
+      <span class="perf-label">${filtroComp ? `Aproveitamento: ${esc(nomeComp)}` : `Aproveitamento geral${sufixo}`} em ${ano}</span>
       <strong>${fmt(geral)}</strong>
       <small>${pts(geral)} de ${geral.j * 3} pontos em ${geral.j} jogos</small>
     </div>
@@ -869,9 +908,11 @@ function benchListHtml(side){
 
 // Escalações na ordem mandante, visitante
 function ladosEscalacao(m, list){
-  const homeName = normalizeName(m.homeTeam?.name || m.homeTeam?.shortName);
+  // Na base, a escalação vem com a faixa no nome ("Atlético MG U20"), que o site não mostra
+  const chave = (n) => normalizeName(n).replace(/\s+[su]-?\d{2}$/, "").replace(/[^a-z0-9]/g, "");
+  const homeName = chave(m.homeTeam?.name || m.homeTeam?.shortName);
   const ordered = [...(list || [])].sort((a, b) =>
-    (normalizeName(a.teamName) === homeName ? 0 : 1) - (normalizeName(b.teamName) === homeName ? 0 : 1));
+    (chave(a.teamName) === homeName ? 0 : 1) - (chave(b.teamName) === homeName ? 0 : 1));
   return { home: ordered[0] || null, away: ordered[1] || null };
 }
 
@@ -889,6 +930,9 @@ function golsHtml(m, det){
 function lineupSection(m, det, loading){
   if(loading) return `<p class="modal-muted">Carregando escalações…</p>`;
   const list = det?.lineups || [];
+  if(!doPrincipal(m) && !det?.erro && !list.some(l => l.starters?.length)){
+    return `<p class="modal-muted">Escalação não divulgada para este jogo.</p>`;
+  }
   if(!list.length){
     if(det?.erro){
       return `<p class="modal-muted">Não foi possível carregar a escalação (${esc(det.erro)}).</p>`;
@@ -1062,7 +1106,7 @@ buildModal();
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
 $("#seasonBtn").addEventListener("click",()=>{
   // "Ver o aproveitamento do ano": abre no ano que acabou de terminar
-  const last=[...state.matches].reverse().find(m=>resultOf(m));
+  const last=[...state.matches].reverse().find(m=>doPrincipal(m) && resultOf(m));
   if(last) state.perfAno=anoDe(last);
   setView("performance");
 });
@@ -1074,7 +1118,7 @@ $("#filtersToggle").addEventListener("click",()=>{
   $("#filtersToggle").setAttribute("aria-expanded",String(aberto));
 });
 function updateFiltersToggle(){
-  const n=(state.competition!=="all")+(state.status!=="all");
+  const n=(state.time!=="all")+(state.competition!=="all")+(state.status!=="all");
   $("#filtersToggle").textContent=n?`Filtros (${n})`:"Filtros";
 }
 document.querySelectorAll("[data-list-tab]").forEach(b=>b.addEventListener("click",()=>{state.listTab=b.dataset.listTab;renderList();}));
@@ -1091,6 +1135,7 @@ $("#prevMonth").addEventListener("click",()=>{state.month.setMonth(state.month.g
 $("#nextMonth").addEventListener("click",()=>{state.month.setMonth(state.month.getMonth()+1);renderCalendar()});
 $("#selectedDayMatches").addEventListener("click",e=>{const b=e.target.closest("[data-jump]");if(!b)return;state.selectedDate=b.dataset.jump;const d=new Date(b.dataset.jump+"T12:00:00");state.month=new Date(d.getFullYear(),d.getMonth(),1);renderCalendar();renderSelectedDay()});
 $("#todayBtn").addEventListener("click",()=>{const now=new Date();state.month=new Date(now.getFullYear(),now.getMonth(),1);state.selectedDate=localDateKey(now.toISOString());renderCalendar();renderSelectedDay()});
+$("#teamFilter").addEventListener("change",e=>{state.time=e.target.value;updateFiltersToggle();renderAll()});
 $("#competitionFilter").addEventListener("change",e=>{state.competition=e.target.value;updateFiltersToggle();renderAll()});
 $("#statusFilter").addEventListener("change",e=>{state.status=e.target.value;updateFiltersToggle();renderAll()});
 
