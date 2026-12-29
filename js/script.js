@@ -609,8 +609,11 @@ const PAISES = {
   Germany: "Alemanha", England: "Inglaterra", Mexico: "México", "United States": "Estados Unidos",
   Cameroon: "Camarões", Nigeria: "Nigéria", Ghana: "Gana", "Ivory Coast": "Costa do Marfim",
 };
-const COLUNAS_LINHA = [["J", "Jogos", "jogos"], ["G", "Gols", "gols"], ["A", "Assistências", "assistencias"], ["CA", "Cartões amarelos", "amarelos"], ["CV", "Cartões vermelhos", "vermelhos"]];
-const COLUNAS_GOLEIRO = [["J", "Jogos", "jogos"], ["GS", "Gols sofridos", "golsSofridos"], ["DEF", "Defesas", "defesas"], ["CA", "Cartões amarelos", "amarelos"], ["CV", "Cartões vermelhos", "vermelhos"]];
+const DESTAQUES = [
+  { titulo: "Artilheiro", campo: "gols", um: "gol", varios: "gols" },
+  { titulo: "Garçom", campo: "assistencias", um: "assistência", varios: "assistências" },
+  { titulo: "Mais jogos", campo: "jogos", um: "jogo", varios: "jogos" },
+];
 
 // Só é buscado quando a aba é aberta pela primeira vez; se falhar, dá para tentar de novo
 async function loadSquad(){
@@ -631,28 +634,39 @@ async function loadSquad(){
   }
 }
 
-function squadRow(j, colunas){
-  const pais = j.pais ? (PAISES[j.pais] || j.pais) : "";
-  const info = [j.idade != null ? `${j.idade} anos` : "", pais].filter(Boolean).join(" · ");
-  const retorno = j.lesao?.retorno && !isNaN(new Date(j.lesao.retorno)) ? `, volta prevista em ${localDate(j.lesao.retorno, { day: "2-digit", month: "2-digit" })}` : "";
-  return `<tr>
-    <td class="squad-num">${esc(j.numero ?? "–")}</td>
-    <td><div class="squad-player">
-      <strong>${esc(j.nome)}${j.lesao ? ` <span class="result-badge loss">Lesionado${esc(retorno)}</span>` : ""}</strong>
-      ${info ? `<small>${j.bandeira ? `<img src="${esc(j.bandeira)}" alt="" width="16" height="16" loading="lazy">` : ""}${esc(info)}</small>` : ""}
-    </div></td>
-    ${colunas.map(([, , campo]) => `<td${j.stats[campo] ? "" : ` class="is-zero"`}>${j.stats[campo]}</td>`).join("")}
-  </tr>`;
+// Camisa listrada com o número; a de goleiro é cinza lisa
+function camisaSvg(j){
+  const corpo = "M34 6 6 20l9 25 11-4v53h48V41l11 4 9-25L66 6c-4 9-28 9-32 0z", id = `camisa-${esc(j.id)}`;
+  const listras = j.posicao === "G" ? "" : [5, 25, 45, 65, 85].map(x => `<rect x="${x}" width="10" height="100" fill="#0c0c0c"/>`).join("");
+  return `<svg class="squad-shirt" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}"><path d="${corpo}"/></clipPath>
+    <g clip-path="url(#${id})"><rect width="100" height="100" fill="${j.posicao === "G" ? "#5b5f63" : "#f4f4f4"}"/>${listras}</g>
+    <path class="squad-shirt-line" d="${corpo}"/><text x="50" y="70">${esc(j.numero ?? "")}</text></svg>`;
 }
 
-function squadTable(titulo, lista, colunas){
-  return `<section class="standings-panel squad-group">
-    <h3>${titulo} <small>${lista.length}</small></h3>
-    <table class="standings-table squad-table">
-      <thead><tr><th><abbr title="Número da camisa">Nº</abbr></th><th>Jogador</th>${colunas.map(([s, nome]) => `<th><abbr title="${nome}">${s}</abbr></th>`).join("")}</tr></thead>
-      <tbody>${lista.map(j => squadRow(j, colunas)).join("")}</tbody>
-    </table>
-  </section>`;
+// Líder e os três seguintes; sem ninguém pontuando (começo do ano), o cartão não aparece
+function squadLeader({ titulo, campo, um, varios }, jogadores){
+  const lista = jogadores.filter(j => j.stats[campo] > 0)
+    .sort((a, b) => b.stats[campo] - a.stats[campo] || a.stats.jogos - b.stats.jogos || a.nome.localeCompare(b.nome)).slice(0, 4);
+  if(!lista.length) return "";
+  const [lider, ...resto] = lista, n = lider.stats[campo];
+  return `<article class="squad-leader">
+    <h3>${titulo}</h3>
+    <div class="squad-leader-top">${camisaSvg(lider)}<div>
+      <p><strong>${n}</strong> ${n === 1 ? um : varios}</p><b>${esc(lider.nome)}</b>
+    </div></div>
+    <ol start="2">${resto.map(j => `<li><span>${esc(j.nome)}</span><b>${j.stats[campo]}</b></li>`).join("")}</ol>
+  </article>`;
+}
+
+function squadRow(j){
+  const pais = j.pais ? (PAISES[j.pais] || j.pais) : "";
+  const retorno = j.lesao?.retorno && !isNaN(new Date(j.lesao.retorno)) ? `, volta prevista em ${localDate(j.lesao.retorno, { day: "2-digit", month: "2-digit" })}` : "";
+  return `<li>
+    <b>${esc(j.numero ?? "–")}</b>
+    <span>${esc(j.nome)}${j.lesao ? ` <em class="result-badge loss">Lesionado${esc(retorno)}</em>` : ""}</span>
+    ${j.idade != null ? `<small>${esc(j.idade)} anos</small>` : ""}
+    ${j.bandeira ? `<img src="${esc(j.bandeira)}" alt="${esc(pais)}" title="${esc(pais)}" width="18" height="18" loading="lazy">` : `<i aria-hidden="true"></i>`}
+  </li>`;
 }
 
 function renderSquad(){
@@ -660,13 +674,13 @@ function renderSquad(){
   $("#squadYear").textContent = temporada;
   $("#squadNote").textContent = parcial
     ? "Alguma competição não respondeu: os números podem estar incompletos."
-    : `Estatísticas somadas de todas as competições de ${temporada}.`;
+    : `Números somados de todas as competições de ${temporada}.`;
   const numero = (j) => Number(j.numero ?? 999);
   const ordem = [...jogadores].sort((a, b) => numero(a) - numero(b) || a.nome.localeCompare(b.nome));
-  const grupos = (lista) => [...POSICOES, { sigla: null, nome: "Outros" }].map(p => {
+  const grupos = (lista) => `<div class="squad-groups">${[...POSICOES, { sigla: null, nome: "Outros" }].map(p => {
     const doGrupo = lista.filter(j => p.sigla ? j.posicao === p.sigla : !POSICOES.some(x => x.sigla === j.posicao));
-    return doGrupo.length ? squadTable(p.nome, doGrupo, p.sigla === "G" ? COLUNAS_GOLEIRO : COLUNAS_LINHA) : "";
-  }).join("");
+    return doGrupo.length ? `<section><h3>${p.nome}</h3><ul>${doGrupo.map(squadRow).join("")}</ul></section>` : "";
+  }).join("")}</div>`;
 
   // Quem ainda não jogou no ano (quase todos da base) fica recolhido no fim, a não ser que esteja
   // lesionado ou que a temporada não tenha começado para ninguém
@@ -674,11 +688,13 @@ function renderSquad(){
   const principal = ordem.filter(j => !comecou || j.stats.jogos || j.lesao);
   const semJogos = ordem.filter(j => !principal.includes(j));
   const lesionados = ordem.filter(j => j.lesao);
+  const destaques = DESTAQUES.map(d => squadLeader(d, ordem)).join("");
 
   $("#squadBody").innerHTML =
+    (destaques ? `<div class="squad-leaders">${destaques}</div>` : "") +
     (lesionados.length ? `<p class="squad-injured"><b>Lesionados (${lesionados.length}):</b> ${lesionados.map(j => esc(j.nome)).join(", ")}</p>` : "") +
-    `<div class="squad-grid">${grupos(principal)}</div>` +
-    (semJogos.length ? `<details class="squad-more"><summary>Ainda sem jogos em ${temporada} (${semJogos.length})</summary><div class="squad-grid">${grupos(semJogos)}</div></details>` : "");
+    grupos(principal) +
+    (semJogos.length ? `<details class="squad-more"><summary>Ainda sem jogos em ${temporada} (${semJogos.length})</summary>${grupos(semJogos)}</details>` : "");
 }
 
 // ---------- Classificação e simulador da rodada ----------

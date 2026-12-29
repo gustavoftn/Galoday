@@ -22,10 +22,6 @@ function lerStats(atleta) {
     jogos: s.appearances || 0,
     gols: s.totalGoals || 0,
     assistencias: s.goalAssists || 0,
-    amarelos: s.yellowCards || 0,
-    vermelhos: s.redCards || 0,
-    golsSofridos: s.goalsConceded || 0,
-    defesas: s.saves || 0,
   };
 }
 
