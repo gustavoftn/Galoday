@@ -242,7 +242,7 @@ body{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1
 
 /* ===== Celular e tablet: abas fixas no rodapé, como num app ===== */
 @media (max-width:900px){
-  .top-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
+  .top-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
     margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--sidebar);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.18)}
   .top-nav .nav-item{flex-direction:column;justify-content:center;gap:4px;padding:7px 2px;border-radius:10px;
     font-size:11px;line-height:1.15;text-align:center;white-space:normal;box-shadow:none}
@@ -642,3 +642,27 @@ html.tema-trocando *,html.tema-trocando *::before,html.tema-trocando *::after{tr
 .season-switch{margin-left:auto}
 .standings-layout.sem-sim{grid-template-columns:1fr}
 .standings-layout.sem-sim .sim-panel{display:none}
+
+/* ===== Elenco ===== */
+.squad-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;align-items:start}
+.squad-group h3{font:800 15px Manrope;margin:8px 8px 6px}
+.squad-group h3 small{margin-left:4px;color:var(--muted);font:700 12px "DM Sans"}
+.standings-table.squad-table{min-width:0}
+.squad-table th,.squad-table td{padding:10px 8px}
+.squad-table tbody tr:last-child td{border-bottom:0}
+.squad-table td.squad-num{width:38px;font:800 15px Manrope;color:var(--text)}
+.squad-table td.is-zero{color:var(--muted-2)}
+.squad-player{display:grid;gap:3px;min-width:0}
+.squad-player strong{font-size:13px;color:var(--text);overflow-wrap:anywhere}
+.squad-player small{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}
+.squad-player img{width:16px;height:16px;object-fit:contain;flex-shrink:0}
+.squad-player .result-badge{margin-left:4px}
+.squad-injured{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:13px;margin-bottom:15px}
+.squad-more{margin-top:18px}
+.squad-more summary{cursor:pointer;width:max-content;max-width:100%;padding:9px 14px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:7px;font-size:12px;font-weight:700}
+.squad-more[open] summary{margin-bottom:15px}
+@media (max-width:1050px){.squad-grid{grid-template-columns:minmax(0,1fr)}}
+/* Cinco abas no rodapé: em tela estreita o texto diminui para "Aproveitamento" caber */
+@media (max-width:480px){.top-nav{grid-template-columns:1fr 1fr 1.1fr 1.3fr .8fr;gap:0;padding-inline:2px}.top-nav .nav-item{font-size:clamp(9.5px,2.75vw,11px);padding-inline:0}}
+/* Entre o tablet e o desktop, cinco abas só cabem na linha sem os ícones */
+@media (min-width:901px) and (max-width:1120px){.top-nav .nav-item>span{display:none}}

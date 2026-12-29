@@ -64,6 +64,7 @@
         <button class="nav-item" data-view="list"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="20" height="4.5" rx="1.5"/><rect x="2" y="10" width="20" height="4.5" rx="1.5" opacity=".65"/><rect x="2" y="16" width="20" height="4.5" rx="1.5" opacity=".4"/></svg></span> Lista de jogos</button>
         <button class="nav-item" data-view="standings"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="20" height="3.5" rx="1.2"/><rect x="2" y="10" width="15" height="3.5" rx="1.2"/><rect x="2" y="16" width="10" height="3.5" rx="1.2"/></svg></span> Classificação</button>
         <button class="nav-item" data-view="performance"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10h-10z" opacity=".45"/><path d="M14 2.2A10 10 0 0 1 21.8 10H14z"/></svg></span> Aproveitamento</button>
+        <button class="nav-item" data-view="squad"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 2 2 5.2l1.8 5.3L6.5 9.7V21a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9.7l2.7.8L22 5.2 15.5 2a3.5 3.5 0 0 1-7 0z"/></svg></span> Elenco</button>
       </nav>
       <div class="header-end">
         <div class="theme-switch" role="radiogroup" aria-label="Tema do site">
@@ -225,6 +226,16 @@
         </div>
         <div id="performanceBody"></div>
       </section>
+
+      <section id="squadView" class="content-view hidden">
+        <div class="standings-heading">
+          <div>
+            <h2>Elenco <span id="squadYear"></span></h2>
+            <p class="subtitle" id="squadNote">Estatísticas somadas de todas as competições do ano.</p>
+          </div>
+        </div>
+        <div id="squadBody" aria-live="polite"></div>
+      </section>
     </main>
     <footer class="site-footer">
       <div class="footer-inner">
@@ -232,7 +243,7 @@
           <a class="footer-brand" href="#"><span class="brand-mark">G</span><strong>GALO DAY<span class="brand-dot">.</span></strong></a>
           <ul class="footer-notes">
             <li>Projeto de torcedor, sem vínculo com o Clube Atlético Mineiro.</li>
-            <li>Jogos, placares, escalações e classificação: ESPN.</li>
+            <li>Jogos, placares, escalações, classificação e elenco: ESPN.</li>
           </ul>
           <nav class="footer-links" aria-label="Links do rodapé">
             <a href="https://gustavofortini.vercel.app">Sobre o autor</a>

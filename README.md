@@ -14,6 +14,7 @@ Site: https://galoday.vercel.app
 | `css/style.css` | Todo o visual, com as cores em variáveis CSS (o site é só no tema escuro) |
 | `js/script.js` | Busca os dados, desenha o calendário, a lista, a classificação (com o simulador da rodada), o aproveitamento e a janela de detalhes; gera o arquivo de agenda (.ics) |
 | `api/football.js` | Busca na ESPN os jogos do Galo (Brasileirão, Copa do Brasil, Libertadores, Sul-Americana e Campeonato Mineiro), a classificação e a rodada atual do Brasileirão |
+| `api/elenco.js` | Busca na ESPN o elenco do Galo e soma as estatísticas de cada jogador em todas as competições do ano |
 | `api/jogo.js` | Busca na ESPN os detalhes de um jogo (escalações, transmissão, estádio) |
 | `api/agenda.js` | Agenda dos jogos para sincronizar com o calendário do celular ou do computador (`webcal://galoday.vercel.app/api/agenda`), que se atualiza sozinha |
 | `manifest.webmanifest`, `img/icon-*.png`, `img/apple-touch-icon.png` | Permitem instalar o site como app na tela inicial |

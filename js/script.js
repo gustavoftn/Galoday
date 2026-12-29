@@ -597,6 +597,90 @@ function renderPerformance(){
   box.innerHTML = filtroComp ? hero : `${hero}<h3 class="perf-section-title">Por competição</h3><div class="perf-grid">${cards}</div>`;
 }
 
+// ---------- Elenco ----------
+const POSICOES = [
+  { sigla: "G", nome: "Goleiros" }, { sigla: "D", nome: "Defensores" },
+  { sigla: "M", nome: "Meio-campistas" }, { sigla: "F", nome: "Atacantes" },
+];
+// A ESPN manda o país em inglês; o que não estiver aqui aparece como veio
+const PAISES = {
+  Brazil: "Brasil", Ecuador: "Equador", Colombia: "Colômbia", Paraguay: "Paraguai", Uruguay: "Uruguai",
+  Bolivia: "Bolívia", Guinea: "Guiné", Spain: "Espanha", Italy: "Itália", France: "França",
+  Germany: "Alemanha", England: "Inglaterra", Mexico: "México", "United States": "Estados Unidos",
+  Cameroon: "Camarões", Nigeria: "Nigéria", Ghana: "Gana", "Ivory Coast": "Costa do Marfim",
+};
+const COLUNAS_LINHA = [["J", "Jogos", "jogos"], ["G", "Gols", "gols"], ["A", "Assistências", "assistencias"], ["CA", "Cartões amarelos", "amarelos"], ["CV", "Cartões vermelhos", "vermelhos"]];
+const COLUNAS_GOLEIRO = [["J", "Jogos", "jogos"], ["GS", "Gols sofridos", "golsSofridos"], ["DEF", "Defesas", "defesas"], ["CA", "Cartões amarelos", "amarelos"], ["CV", "Cartões vermelhos", "vermelhos"]];
+
+// Só é buscado quando a aba é aberta pela primeira vez; se falhar, dá para tentar de novo
+async function loadSquad(){
+  if(state.elenco || state.elencoCarregando) return;
+  state.elencoCarregando = true;
+  $("#squadBody").innerHTML = `<p class="empty-state">Carregando elenco…</p>`;
+  try {
+    const res = await fetch("/api/elenco");
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok || !data.jogadores?.length) throw new Error(data.error || `HTTP ${res.status}`);
+    state.elenco = data;
+    renderSquad();
+  } catch(e) {
+    console.warn("Galo Day: elenco não carregou.", e);
+    $("#squadBody").innerHTML = `<p class="empty-state">Não foi possível carregar o elenco agora. <button class="sim-clear" type="button" data-squad-retry>Tentar de novo</button></p>`;
+  } finally {
+    state.elencoCarregando = false;
+  }
+}
+
+function squadRow(j, colunas){
+  const pais = j.pais ? (PAISES[j.pais] || j.pais) : "";
+  const info = [j.idade != null ? `${j.idade} anos` : "", pais].filter(Boolean).join(" · ");
+  const retorno = j.lesao?.retorno && !isNaN(new Date(j.lesao.retorno)) ? `, volta prevista em ${localDate(j.lesao.retorno, { day: "2-digit", month: "2-digit" })}` : "";
+  return `<tr>
+    <td class="squad-num">${esc(j.numero ?? "–")}</td>
+    <td><div class="squad-player">
+      <strong>${esc(j.nome)}${j.lesao ? ` <span class="result-badge loss">Lesionado${esc(retorno)}</span>` : ""}</strong>
+      ${info ? `<small>${j.bandeira ? `<img src="${esc(j.bandeira)}" alt="" width="16" height="16" loading="lazy">` : ""}${esc(info)}</small>` : ""}
+    </div></td>
+    ${colunas.map(([, , campo]) => `<td${j.stats[campo] ? "" : ` class="is-zero"`}>${j.stats[campo]}</td>`).join("")}
+  </tr>`;
+}
+
+function squadTable(titulo, lista, colunas){
+  return `<section class="standings-panel squad-group">
+    <h3>${titulo} <small>${lista.length}</small></h3>
+    <table class="standings-table squad-table">
+      <thead><tr><th><abbr title="Número da camisa">Nº</abbr></th><th>Jogador</th>${colunas.map(([s, nome]) => `<th><abbr title="${nome}">${s}</abbr></th>`).join("")}</tr></thead>
+      <tbody>${lista.map(j => squadRow(j, colunas)).join("")}</tbody>
+    </table>
+  </section>`;
+}
+
+function renderSquad(){
+  const { jogadores, temporada, parcial } = state.elenco;
+  $("#squadYear").textContent = temporada;
+  $("#squadNote").textContent = parcial
+    ? "Alguma competição não respondeu: os números podem estar incompletos."
+    : `Estatísticas somadas de todas as competições de ${temporada}.`;
+  const numero = (j) => Number(j.numero ?? 999);
+  const ordem = [...jogadores].sort((a, b) => numero(a) - numero(b) || a.nome.localeCompare(b.nome));
+  const grupos = (lista) => [...POSICOES, { sigla: null, nome: "Outros" }].map(p => {
+    const doGrupo = lista.filter(j => p.sigla ? j.posicao === p.sigla : !POSICOES.some(x => x.sigla === j.posicao));
+    return doGrupo.length ? squadTable(p.nome, doGrupo, p.sigla === "G" ? COLUNAS_GOLEIRO : COLUNAS_LINHA) : "";
+  }).join("");
+
+  // Quem ainda não jogou no ano (quase todos da base) fica recolhido no fim, a não ser que esteja
+  // lesionado ou que a temporada não tenha começado para ninguém
+  const comecou = ordem.some(j => j.stats.jogos);
+  const principal = ordem.filter(j => !comecou || j.stats.jogos || j.lesao);
+  const semJogos = ordem.filter(j => !principal.includes(j));
+  const lesionados = ordem.filter(j => j.lesao);
+
+  $("#squadBody").innerHTML =
+    (lesionados.length ? `<p class="squad-injured"><b>Lesionados (${lesionados.length}):</b> ${lesionados.map(j => esc(j.nome)).join(", ")}</p>` : "") +
+    `<div class="squad-grid">${grupos(principal)}</div>` +
+    (semJogos.length ? `<details class="squad-more"><summary>Ainda sem jogos em ${temporada} (${semJogos.length})</summary><div class="squad-grid">${grupos(semJogos)}</div></details>` : "");
+}
+
 // ---------- Classificação e simulador da rodada ----------
 // Zonas do Brasileirão por posição. As vagas podem mudar conforme os campeões
 // da Copa do Brasil e da Libertadores; revise a cada temporada.
@@ -1014,7 +1098,7 @@ document.addEventListener("keydown", e => {
 
 // ---------- Trocar de aba ----------
 // Cada aba tem um endereço (#classificacao etc.), para o Voltar do celular e para compartilhar
-const HASH_DA_ABA = { calendar: "#calendario", list: "#jogos", standings: "#classificacao", performance: "#aproveitamento" };
+const HASH_DA_ABA = { calendar: "#calendario", list: "#jogos", standings: "#classificacao", performance: "#aproveitamento", squad: "#elenco" };
 const ABA_DO_HASH = Object.fromEntries(Object.entries(HASH_DA_ABA).map(([v, h]) => [h, v]));
 
 function setView(view, { fromUrl = false } = {}){
@@ -1025,11 +1109,12 @@ function setView(view, { fromUrl = false } = {}){
   $("#listView").classList.toggle("hidden",view!=="list");
   $("#standingsView").classList.toggle("hidden",view!=="standings");
   $("#performanceView").classList.toggle("hidden",view!=="performance");
+  $("#squadView").classList.toggle("hidden",view!=="squad");
   // O ingresso do próximo jogo e os cartões de resumo ficam só no Calendário (a tela inicial)
   $("#ticket").classList.toggle("only-home-hidden",view!=="calendar");
   document.querySelector(".summary-grid")?.classList.toggle("only-home-hidden",view!=="calendar");
-  // Classificação não usa filtros; no Aproveitamento só a competição faz sentido
-  $("#toolbar").classList.toggle("only-home-hidden",view==="standings");
+  // Classificação e Elenco não usam filtros; no Aproveitamento só a competição faz sentido
+  $("#toolbar").classList.toggle("only-home-hidden",view==="standings"||view==="squad");
   $("#statusFilter").closest("label")?.classList.toggle("only-home-hidden",view==="performance");
   document.querySelectorAll("[data-view]").forEach(b=>{
     const on=b.dataset.view===view;
@@ -1038,6 +1123,7 @@ function setView(view, { fromUrl = false } = {}){
   });
   if(view==="standings") renderStandings();
   if(view==="performance") renderPerformance();
+  if(view==="squad") loadSquad();
   if(!fromUrl && location.hash !== HASH_DA_ABA[view]) history.pushState(null, "", HASH_DA_ABA[view]);
   if(mudou) window.scrollTo({top:0});
 }
@@ -1066,6 +1152,7 @@ $("#seasonBtn").addEventListener("click",()=>{
   if(last) state.perfAno=anoDe(last);
   setView("performance");
 });
+$("#squadBody").addEventListener("click",e=>{if(e.target.closest("[data-squad-retry]"))loadSquad()});
 $("#perfSeasons").addEventListener("click",e=>{const b=e.target.closest("[data-perf-ano]");if(!b)return;state.perfAno=Number(b.dataset.perfAno);renderPerformance()});
 $("#standingsSeasons").addEventListener("click",e=>{const b=e.target.closest("[data-tabela-ano]");if(!b)return;state.standingsAno=Number(b.dataset.tabelaAno);renderStandings()});
 // Filtros: no celular ficam recolhidos atrás de um botão
